@@ -159,16 +159,16 @@ and it is enforced in one place that the agent and the dashboard both go through
 
 ### Success criteria
 
-- [ ] `POST /api/claims/CLM-1001/start` with `{"thread_id": "t1"}` moves it to `in_progress` and records the thread.
-- [ ] `POST /api/claims/CLM-1001/steps` with `{"detail": "Read the claim"}` adds a step; `GET /api/claims/CLM-1001/steps` returns the steps in order, each with a time.
-- [ ] Approving `CLM-1001` for $420.00 under section 3 makes it `decided`, and `GET /api/claims/CLM-1001` shows the decision, the payout, the reason and section 3, Trip Delay, with its text.
-- [ ] `POST /api/claims/CLM-1001/payment` with `{"amount": 420.0}` succeeds and the claim reads paid; a second payment returns 409.
-- [ ] Approving `CLM-1010` for $1,300.00 under section 7 makes it `waiting_for_signoff`.
-- [ ] `POST /api/claims/CLM-1010/payment` with `{"amount": 1300.0}` then returns 409 `Payment of $1,300.00 needs a handler's sign-off`, and the claim is still unpaid.
-- [ ] `POST /api/claims/CLM-1010/sign-off` with `{"handler_id": "HND-01"}` makes it `decided` with Dana Whitfield on record, and the same payment then succeeds.
-- [ ] Refused with 409: deciding a claim that isn't in progress, starting a decided claim, signing off a claim that isn't waiting for sign-off, paying a declined or referred claim, paying an amount other than the payout.
-- [ ] Refused with 422: an approval for $0 or for more than the amount claimed, a decline or referral with a payout, section 13, an unknown handler.
-- [ ] `uv run pytest -q` passes with coverage at or above 80%, with a test for every refusal above.
+- [x] `POST /api/claims/CLM-1001/start` with `{"thread_id": "t1"}` moves it to `in_progress` and records the thread.
+- [x] `POST /api/claims/CLM-1001/steps` with `{"detail": "Read the claim"}` adds a step; `GET /api/claims/CLM-1001/steps` returns the steps in order, each with a time.
+- [x] Approving `CLM-1001` for $420.00 under section 3 makes it `decided`, and `GET /api/claims/CLM-1001` shows the decision, the payout, the reason and section 3, Trip Delay, with its text.
+- [x] `POST /api/claims/CLM-1001/payment` with `{"amount": 420.0}` succeeds and the claim reads paid; a second payment returns 409.
+- [x] Approving `CLM-1010` for $1,300.00 under section 7 makes it `waiting_for_signoff`.
+- [x] `POST /api/claims/CLM-1010/payment` with `{"amount": 1300.0}` then returns 409 `Payment of $1,300.00 needs a handler's sign-off`, and the claim is still unpaid.
+- [x] `POST /api/claims/CLM-1010/sign-off` with `{"handler_id": "HND-01"}` makes it `decided` with Dana Whitfield on record, and the same payment then succeeds.
+- [x] Refused with 409: deciding a claim that isn't in progress, starting a decided claim, signing off a claim that isn't waiting for sign-off, paying a declined or referred claim, paying an amount other than the payout.
+- [x] Refused with 422: an approval for $0 or for more than the amount claimed, a decline or referral with a payout, section 13, an unknown handler.
+- [x] `uv run pytest -q` passes with coverage at or above 80%, with a test for every refusal above.
 
 ---
 

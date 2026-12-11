@@ -11,9 +11,15 @@ from backend.models import (
     Claim,
     ClaimSummary,
     Customer,
+    DecisionRequest,
     Handler,
     Instructions,
+    PaymentRequest,
     Policy,
+    SignOffRequest,
+    StartRequest,
+    Step,
+    StepRequest,
     Wording,
 )
 
@@ -65,6 +71,12 @@ def get_claim_customer(claim_id: str) -> Customer:
     return claims.customer(claim_id)
 
 
+@app.get("/api/claims/{claim_id}/steps", operation_id="get_claim_steps")
+def get_claim_steps(claim_id: str) -> list[Step]:
+    """Read the steps the agent has taken on a claim, in order."""
+    return claims.steps(claim_id)
+
+
 @app.get("/api/policy-wording", operation_id="get_policy_wording")
 def get_policy_wording() -> Wording:
     """Read the policy wording, the contract with the customer."""
@@ -81,3 +93,33 @@ def get_instructions() -> Instructions:
 def list_handlers() -> list[Handler]:
     """List the claims handlers."""
     return claims.handlers()
+
+
+@app.post("/api/claims/{claim_id}/start", operation_id="start_claim")
+def start_claim(claim_id: str, request: StartRequest) -> Claim:
+    """Take a claim to work on, on a thread, and mark it in progress."""
+    return claims.start(claim_id, request.thread_id)
+
+
+@app.post("/api/claims/{claim_id}/steps", operation_id="add_step")
+def add_step(claim_id: str, request: StepRequest) -> list[Step]:
+    """Add a step to a claim's trail and return the trail."""
+    return claims.add_step(claim_id, request.detail)
+
+
+@app.post("/api/claims/{claim_id}/decision", operation_id="decide_claim")
+def decide_claim(claim_id: str, request: DecisionRequest) -> Claim:
+    """Approve, decline or refer a claim in progress, with the payout and reason."""
+    return claims.decide(claim_id, request)
+
+
+@app.post("/api/claims/{claim_id}/sign-off", operation_id="sign_off_claim")
+def sign_off_claim(claim_id: str, request: SignOffRequest) -> Claim:
+    """Sign off a payout over the limit as a handler, which decides the claim."""
+    return claims.sign_off(claim_id, request.handler_id)
+
+
+@app.post("/api/claims/{claim_id}/payment", operation_id="pay_claim")
+def pay_claim(claim_id: str, request: PaymentRequest) -> Claim:
+    """Pay an approved claim its payout; over the limit it needs a sign-off."""
+    return claims.pay(claim_id, request.amount)

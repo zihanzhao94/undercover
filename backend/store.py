@@ -271,3 +271,68 @@ def handlers() -> list[dict[str, Any]]:
 def handler(handler_id: str) -> dict[str, Any] | None:
     """Return one handler, or None."""
     return one("SELECT * FROM handlers WHERE handler_id = ?", handler_id)
+
+
+def execute(sql: str, *params: object) -> None:
+    """Run one change in its own transaction."""
+    with database() as db:
+        db.execute(sql, params)
+
+
+def start(claim_id: str, thread_id: str) -> None:
+    """Mark a claim in progress on a thread."""
+    execute(
+        "UPDATE claims SET status = 'in_progress', thread_id = ? WHERE claim_id = ?",
+        thread_id,
+        claim_id,
+    )
+
+
+def decide(claim_id: str, decision: dict[str, Any]) -> None:
+    """Record a decision and the state it leaves the claim in."""
+    with database() as db:
+        db.execute(
+            """UPDATE claims SET status = :status, decision = :decision,
+                payout = :payout, reason = :reason, policy_section = :policy_section,
+                decided_at = :decided_at
+            WHERE claim_id = :claim_id""",
+            decision | {"claim_id": claim_id, "decided_at": now()},
+        )
+
+
+def sign_off(claim_id: str, handler_id: str) -> None:
+    """Record a handler's sign-off, which decides the claim."""
+    execute(
+        """UPDATE claims SET status = 'decided', signed_off_by = ?, signed_off_at = ?
+        WHERE claim_id = ?""",
+        handler_id,
+        now(),
+        claim_id,
+    )
+
+
+def pay(claim_id: str, amount: float) -> None:
+    """Record a payment."""
+    execute(
+        "UPDATE claims SET paid_amount = ?, paid_at = ? WHERE claim_id = ?",
+        amount,
+        now(),
+        claim_id,
+    )
+
+
+def add_step(claim_id: str, detail: str) -> None:
+    """Add a step to a claim's trail."""
+    execute(
+        "INSERT INTO steps (claim_id, at, detail) VALUES (?, ?, ?)",
+        claim_id,
+        now(),
+        detail,
+    )
+
+
+def steps(claim_id: str) -> list[dict[str, Any]]:
+    """Return a claim's steps in the order they were taken."""
+    return many(
+        "SELECT at, detail FROM steps WHERE claim_id = ? ORDER BY step_id", claim_id
+    )

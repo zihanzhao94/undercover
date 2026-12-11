@@ -17,7 +17,10 @@ The pilot is being built phase by phase from `docs/PLAN.md`.
 - `dashboard/`: React and Vite in the UnderCover brand, light and dark. The queue, with a chip for where
   each claim stands and a count of each state, refreshed every 3 seconds. A claim in full: the story, the
   items, the documents, the policy and plan limits, the customer's earlier claims, and the decision with
-  its payout, reason and the text of the policy section it rests on.
+  its payout, reason and the text of the policy section it rests on. The agent's steps on the claim,
+  refreshed every 1.5 seconds while the claim is waiting or in progress. Sign off (choosing a handler) on a
+  claim waiting for sign-off, and Pay on an approved, unpaid claim; everything else is read only. The
+  agent's instructions, read only, as the backend serves them.
 
 ## Commands
 

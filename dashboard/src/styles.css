@@ -440,3 +440,71 @@ tfoot td {
   padding: 10px 14px;
   font-weight: 500;
 }
+
+.steps {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.steps li {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 12px;
+  background: var(--inset);
+  border-radius: 10px;
+  padding: 7px 12px;
+}
+
+.settle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.settle select {
+  font: inherit;
+  color: var(--ink);
+  background: var(--inset);
+  border: 0;
+  border-radius: 10px;
+  padding: 7px 10px;
+}
+
+.settle [role="alert"] {
+  width: 100%;
+  background: var(--raspberry);
+  color: #ffffff;
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin: 0;
+}
+
+.action {
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 18px;
+  font-weight: 600;
+  background: var(--avocado);
+  color: var(--skin);
+}
+
+.action:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.instructions {
+  font-family: var(--mono);
+  font-size: 0.88rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  background: var(--inset);
+  border-radius: 12px;
+  padding: 18px 20px;
+  margin: 0;
+}

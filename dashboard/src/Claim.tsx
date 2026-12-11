@@ -1,10 +1,13 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api } from "./api";
 import { DecisionPanel } from "./Decision";
 import { date, label, money } from "./format";
 import { CustomerPanel, PolicyPanel } from "./Record";
 import { StateChip } from "./StateChip";
-import type { Claim, Customer, Policy } from "./types";
+import { Steps } from "./Steps";
+import type { Claim, Customer, Policy, Step } from "./types";
+
+export const CLAIM_REFRESH_MS = 1500;
 
 function Items({ claim }: Readonly<{ claim: Claim }>) {
   return (
@@ -97,12 +100,31 @@ export function ClaimView({
   const [claim, setClaim] = useState<Claim | null>(null);
   const [policy, setPolicy] = useState<Policy | null>(null);
   const [customer, setCustomer] = useState<Customer | null>(null);
+  const [steps, setSteps] = useState<Step[]>([]);
+
+  const load = useCallback(() => {
+    void Promise.all([api.claim(claimId), api.steps(claimId)]).then(
+      ([found, trail]) => {
+        setClaim(found);
+        setSteps(trail);
+      },
+    );
+  }, [claimId]);
 
   useEffect(() => {
-    void api.claim(claimId).then(setClaim);
+    load();
     void api.policy(claimId).then(setPolicy);
     void api.customer(claimId).then(setCustomer);
-  }, [claimId]);
+  }, [claimId, load]);
+
+  const live = claim?.status === "waiting" || claim?.status === "in_progress";
+  useEffect(() => {
+    if (!live) return;
+    const timer = setInterval(load, CLAIM_REFRESH_MS);
+    return () => {
+      clearInterval(timer);
+    };
+  }, [live, load]);
 
   return (
     <>
@@ -122,7 +144,8 @@ export function ClaimView({
               <Documents claim={claim} />
             </div>
             <div className="stack">
-              <DecisionPanel claim={claim} />
+              <DecisionPanel claim={claim} onChange={setClaim} />
+              <Steps steps={steps} />
               {policy && <PolicyPanel policy={policy} />}
               {customer && <CustomerPanel customer={customer} />}
             </div>

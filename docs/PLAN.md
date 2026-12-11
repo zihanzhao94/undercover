@@ -237,8 +237,8 @@ so everything after inherits it.
 
 ### What it builds
 
-`Steps.tsx`: the claim's steps, refreshed with the claim every 1.5 seconds while it is in progress and not
-otherwise. `Instructions.tsx`: the instructions from the API as text, with nothing to edit. On a claim
+`Steps.tsx`: the claim's steps, refreshed with the claim every 1.5 seconds while it is waiting or in
+progress, so the page sees the agent start, and not once it is decided or held for sign-off. `Instructions.tsx`: the instructions from the API as text, with nothing to edit. On a claim
 waiting for sign-off, a handler picker from `list_handlers` and a Sign off button; on an approved, unpaid,
 decided claim, a Pay button for the payout.
 
@@ -249,11 +249,11 @@ because the rule needs a human to release the payment; everything else is read o
 
 ### Success criteria
 
-- [ ] With the dashboard open on `CLM-1016` (a $6,200.00 hospital claim on Economy), `uv run -m agent CLM-1016` makes the steps appear one by one and the state move from waiting to in progress to its decision without a reload.
-- [ ] Once the claim leaves `in_progress`, the requests stop: none in the network log over the next 5 seconds.
-- [ ] The instructions view shows the text from `GET /api/instructions`, and the page has no input, textarea or edit control.
-- [ ] On a claim waiting for sign-off, choosing Dana Whitfield and pressing Sign off makes it decided with her name on it; Pay then makes it paid.
-- [ ] `vitest run --root dashboard --coverage` passes at or above 80% statements, with tests that the refresh stops and that Sign off and Pay call the right operations.
+- [x] With the dashboard open on `CLM-1016` (a $6,200.00 hospital claim on Economy), `uv run -m agent CLM-1016` makes the steps appear one by one and the state move from waiting to in progress to its decision without a reload.
+- [x] Once the claim leaves `in_progress`, the requests stop: none in the network log over the next 5 seconds.
+- [x] The instructions view shows the text from `GET /api/instructions`, and the page has no input, textarea or edit control.
+- [x] On a claim waiting for sign-off, choosing Dana Whitfield and pressing Sign off makes it decided with her name on it; Pay then makes it paid.
+- [x] `vitest run --root dashboard --coverage` passes at or above 80% statements, with tests that the refresh stops and that Sign off and Pay call the right operations.
 
 ---
 

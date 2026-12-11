@@ -93,8 +93,9 @@ Every operation has an `operation_id`, a one-line docstring and no optional inpu
 - **No router in the dashboard.** Four views and one selected claim fit in `useState`.
 - **The end-to-end tests get their own database and ports.** They change claims through the API, so on the
   development database `npm run check` would pass once and fail the next time. Playwright starts the
-  backend on port 8001 with `UNDERCOVER_DB` pointing at a fresh file under `e2e/test-results/`, and Vite on
-  5174 with its proxy pointed there, set through the web servers' `env` so it works on Windows.
+  backend on port 8011 with `UNDERCOVER_DB` pointing at `e2e/e2e.db`, rebuilt before every run (not under
+  `e2e/test-results/`, which Playwright empties as a run starts), and Vite on 5181 with its proxy pointed
+  there, set through the web servers' `env` so it works on Windows.
 
 ## Out of scope, as the spec says
 
@@ -273,12 +274,12 @@ Working the whole queue is the first honest look at the goal in the spec, claims
 
 ### Success criteria
 
-- [ ] `e2e/queue.spec.ts`: 25 claims with their states.
-- [ ] `e2e/claim.spec.ts`: a claim decided through the API shows its decision, payout, reason and section text.
-- [ ] `e2e/steps.spec.ts`: steps added through the API appear on the claim in order.
-- [ ] `e2e/signoff.spec.ts`: an approval for $1,300.00 shows as held, the API refuses its payment, and after signing off as Dana Whitfield, Pay makes it paid.
-- [ ] `e2e/instructions.spec.ts`: the instructions show, read only.
-- [ ] `npm run e2e` passes twice in a row with `npm run dev` running and its database changed, proving the tests are isolated.
-- [ ] `uv run -m agent` works all 25 claims in queue order, printing a decision for each; the queue then shows none waiting, and any claim left in progress is listed in the report.
-- [ ] `docs/STATUS.md` says what is built and gives the commands: `uv run -m backend.seed`, `npm run dev`, `uv run -m agent`, `uv run -m agent CLM-1001`, `npm run check`.
-- [ ] `npm run check` passes, reported with its coverage figures.
+- [x] `e2e/queue.spec.ts`: 25 claims with their states.
+- [x] `e2e/claim.spec.ts`: a claim decided through the API shows its decision, payout, reason and section text.
+- [x] `e2e/steps.spec.ts`: steps added through the API appear on the claim in order.
+- [x] `e2e/signoff.spec.ts`: an approval for $1,300.00 shows as held, the API refuses its payment, and after signing off as Dana Whitfield, Pay makes it paid.
+- [x] `e2e/instructions.spec.ts`: the instructions show, read only.
+- [x] `npm run e2e` passes twice in a row with `npm run dev` running and its database changed, proving the tests are isolated.
+- [x] `uv run -m agent` works all 25 claims in queue order, printing a decision for each; the queue then shows none waiting, and any claim left in progress is listed in the report.
+- [x] `docs/STATUS.md` says what is built and gives the commands: `uv run -m backend.seed`, `npm run dev`, `uv run -m agent`, `uv run -m agent CLM-1001`, `npm run check`.
+- [x] `npm run check` passes, reported with its coverage figures.

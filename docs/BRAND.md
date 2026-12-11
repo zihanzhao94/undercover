@@ -10,22 +10,24 @@ From Google Fonts:
 
 ## Colors
 
-- **Primary**: Sea Green `#06D6A0`, Midnight text
-- **Secondary**: Marigold `#FFC145`, Midnight text
-- **Tertiary**: Coral `#F78C6B`, Midnight text
+A fresh avocado palette: the green of the flesh, the butter yellow near the pit, the warm brown of the pit and the deep green of the skin.
+
+- **Primary**: Avocado `#8CC152`, Skin text
+- **Secondary**: Butter `#F2D16B`, Skin text
+- **Tertiary**: Pit `#D29A66`, Skin text
 - **Information**: Cerulean `#118AB2`, white text
 - **Highlight or alert**: Raspberry `#EF476F`, white text
-- **Ink on light backgrounds**: Midnight `#073B4C`
-- **Ink on dark backgrounds**: Sea Mist `#CDD8DB`
+- **Ink on light backgrounds**: Skin `#2B3A1E`
+- **Ink on dark backgrounds**: Leaf Mist `#DCE8CC`
 
-Use Sea Green, Marigold and Coral when three things sit side by side, such as a claim's states or chart series. Add Cerulean fourth and Raspberry fifth.
+Use Avocado, Butter and Pit when three things sit side by side, such as a claim's states or chart series. Add Cerulean fourth and Raspberry fifth.
 
 ## Surfaces
 
-- **Light mode**: page background `#F0F4F5`, white panels and cards
-- **Dark mode**: page background `#04232E`, black panels and cards
+- **Light mode**: page background `#F3F7EA`, white panels and cards
+- **Dark mode**: page background `#18220F`, black panels and cards
 
-Panels are rounded with no outline. Sea Green and Marigold are too bright for small text, so darken them for headings and body text on light backgrounds and lighten them on dark ones.
+Panels are rounded with no outline. Avocado and Butter are too bright for small text, so darken them for headings and body text on light backgrounds (Avocado darkens to `#4F7A28`) and lighten them on dark ones.
 
 ## Avoid
 

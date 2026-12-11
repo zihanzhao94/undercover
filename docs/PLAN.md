@@ -197,12 +197,12 @@ mock data. Keeping the instructions on the server is what lets the dashboard sho
 
 ### Success criteria
 
-- [ ] A stub-model test runs a scripted claim end to end: the tools reach a `TestClient`, the decision is recorded, and the steps read, in order, started, read the claim, the policy, the customer, the wording, decided, paid.
-- [ ] A stub-model test proves the control from the agent's side: the agent approves $1,300.00 and calls `pay_claim`, the tool returns the refusal, the claim is `waiting_for_signoff` and unpaid, and the refusal is in the steps.
-- [ ] A test proves the system prompt is the text `GET /api/instructions` returns.
-- [ ] `agent/tests/test_cli.py`: no argument works only the `waiting` claims, in queue order; a claim id works that claim; an unknown id stops with `No claim CLM-9999`.
-- [ ] With the backend running, `uv run -m agent CLM-1013` (a 7-hour delay on Economy, whose waiting period is 12 hours) prints a decision, a payout and a reason, and `GET /api/claims/CLM-1013/steps` shows the reads before the decision.
-- [ ] `uv run pytest -q` passes with coverage at or above 80%.
+- [x] A stub-model test runs a scripted claim end to end: the tools reach a `TestClient`, the decision is recorded, and the steps read, in order, started, read the claim, the policy, the customer, the wording, decided, paid.
+- [x] A stub-model test proves the control from the agent's side: the agent approves $1,300.00 and calls `pay_claim`, the tool returns the refusal, the claim is `waiting_for_signoff` and unpaid, and the refusal is in the steps.
+- [x] A test proves the system prompt is the text `GET /api/instructions` returns.
+- [x] `agent/tests/test_cli.py`: no argument works only the `waiting` claims, in queue order; a claim id works that claim; an unknown id stops with `No claim CLM-9999`.
+- [x] With the backend running, `uv run -m agent CLM-1013` (a 7-hour delay on Economy, whose waiting period is 12 hours) prints a decision, a payout and a reason, and `GET /api/claims/CLM-1013/steps` shows the reads before the decision.
+- [x] `uv run pytest -q` passes with coverage at or above 80%.
 
 ---
 

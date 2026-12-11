@@ -10,7 +10,10 @@ The pilot is being built phase by phase from `docs/PLAN.md`.
 - The rules: start, decide, sign off and pay, in `backend/claims.py`. An approval over $1,000 waits for a
   handler's sign-off, and the backend refuses to pay it until then, whoever asks. Each claim has a trail
   of steps.
-- `agent/`: still the skeleton, `run(claim_id, thread_id)` with one tool that calls the health route.
+- `agent/`: the UnderCover Agent. `create_agent` with six tools that call the backend: read the claim, the
+  policy, the customer and the wording, decide, and pay. `run(claim_id, thread_id)` takes the claim,
+  reads its instructions from the backend (`backend/instructions.md`), and adds each tool call, result and
+  remark to the claim's trail as it goes.
 - `dashboard/`: still the skeleton page that shows whether the backend is up.
 
 ## Commands
@@ -18,4 +21,6 @@ The pilot is being built phase by phase from `docs/PLAN.md`.
 - `uv run -m backend.seed`: rebuild `undercover.db` from `data/`. The backend also builds it on startup if
   it is missing. Set `UNDERCOVER_DB` to use another file.
 - `npm run dev`: start the backend on port 8000 and the dashboard on port 5173.
+- `uv run -m agent`: with the backend running, work every waiting claim in queue order.
+- `uv run -m agent CLM-1001`: work one claim, including one left in progress.
 - `npm run check`: every check.

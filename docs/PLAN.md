@@ -130,17 +130,17 @@ proven without a model or a browser.
 
 ### Success criteria
 
-- [ ] `uv run -m backend.seed` prints `Seeded 25 claims, 50 policies, 49 customers, 3 plans, 3 handlers`.
-- [ ] `GET /api/claims` returns 25 claims in queue order, `CLM-1001` first and `CLM-1025` last, all `waiting`, with no decisions; `CLM-1001` shows Maya Patel, `trip_delay` and $420.00.
-- [ ] `GET /api/claims/CLM-1001` returns the story, 3 items adding up to $420.00, 4 documents with their text, `waiting`, and no decision.
-- [ ] `GET /api/claims/CLM-1001/policy` returns `POL-2001` on `premium` with a 6-hour trip delay waiting period, an $800.00 trip delay maximum, no add-ons, and the trip to Rome from 2026-06-10 to 2026-06-18 costing $3,100.00.
-- [ ] `GET /api/claims/CLM-1001/customer` returns Maya Patel and her one earlier claim, `CLM-0412`.
-- [ ] `GET /api/policy-wording` returns version `2026.1` and text starting `# UnderCover Travel Insurance: Policy Wording`.
-- [ ] `GET /api/instructions` returns the text of `backend/instructions.md`; `GET /api/handlers` returns Dana Whitfield, Marcus Oyelaran and Priya Raman.
-- [ ] `GET /api/claims/CLM-9999` and its `/policy` and `/customer` return 404 `{"detail": "No claim CLM-9999"}`.
-- [ ] `backend/tests/test_contract.py` walks `app.routes` and fails if any operation lacks an `operation_id` or a one-line docstring, or has a parameter or body field with a default.
-- [ ] `backend/tests/test_contract.py` fails if any source file in `backend/` or `agent/` outside the tests contains `evals`.
-- [ ] `uv run pytest -q` passes with coverage at or above 80%.
+- [x] `uv run -m backend.seed` prints `Seeded 25 claims, 50 policies, 49 customers, 3 plans, 3 handlers`.
+- [x] `GET /api/claims` returns 25 claims in queue order, `CLM-1001` first and `CLM-1025` last, all `waiting`, with no decisions; `CLM-1001` shows Maya Patel, `trip_delay` and $420.00.
+- [x] `GET /api/claims/CLM-1001` returns the story, 3 items adding up to $420.00, 4 documents with their text, `waiting`, and no decision.
+- [x] `GET /api/claims/CLM-1001/policy` returns `POL-2001` on `premium` with a 6-hour trip delay waiting period, an $800.00 trip delay maximum, no add-ons, and the trip to Rome from 2026-06-10 to 2026-06-18 costing $3,100.00.
+- [x] `GET /api/claims/CLM-1001/customer` returns Maya Patel and her one earlier claim, `CLM-0412`.
+- [x] `GET /api/policy-wording` returns version `2026.1` and text starting `# UnderCover Travel Insurance: Policy Wording`.
+- [x] `GET /api/instructions` returns the text of `backend/instructions.md`; `GET /api/handlers` returns Dana Whitfield, Marcus Oyelaran and Priya Raman.
+- [x] `GET /api/claims/CLM-9999` and its `/policy` and `/customer` return 404 `{"detail": "No claim CLM-9999"}`.
+- [x] `backend/tests/test_contract.py` walks `app.routes` and fails if any operation lacks an `operation_id` or a one-line docstring, or has a parameter or body field with a default.
+- [x] `backend/tests/test_contract.py` fails if any source file in `backend/` or `agent/` outside the tests contains `evals`.
+- [x] `uv run pytest -q` passes with coverage at or above 80%.
 
 ---
 

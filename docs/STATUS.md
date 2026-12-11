@@ -14,7 +14,10 @@ The pilot is being built phase by phase from `docs/PLAN.md`.
   policy, the customer and the wording, decide, and pay. `run(claim_id, thread_id)` takes the claim,
   reads its instructions from the backend (`backend/instructions.md`), and adds each tool call, result and
   remark to the claim's trail as it goes.
-- `dashboard/`: still the skeleton page that shows whether the backend is up.
+- `dashboard/`: React and Vite in the UnderCover brand, light and dark. The queue, with a chip for where
+  each claim stands and a count of each state, refreshed every 3 seconds. A claim in full: the story, the
+  items, the documents, the policy and plan limits, the customer's earlier claims, and the decision with
+  its payout, reason and the text of the policy section it rests on.
 
 ## Commands
 

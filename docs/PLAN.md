@@ -224,12 +224,12 @@ so everything after inherits it.
 
 ### Success criteria
 
-- [ ] The queue shows 25 rows in queue order, claim ids in JetBrains Mono, money as `$420.00`, and state chips in Butter for waiting, Cerulean for in progress, Pit for waiting for sign-off and Avocado for decided, each with Skin or white text as the brand says.
-- [ ] Opening `CLM-1001` shows the story, 3 items, 4 documents, the Premium limits, the Rome trip and Maya Patel's earlier claim; a back control returns to the queue.
-- [ ] A decided claim shows the decision, the payout, the reason, and section 3, Trip Delay, with its text; a claim waiting for sign-off says the payment is held for a handler.
-- [ ] Light mode: page `#F3F7EA`, white panels, headings in `#4F7A28`. Dark mode: page `#18220F`, black panels, lightened Avocado. Panels rounded with no outline; no one-sided borders, no line across the top, no gradients. Checked by screenshot in both schemes.
-- [ ] `vitest run --root dashboard --coverage` passes at or above 80% statements, with `fetch` stubbed.
-- [ ] `npm run check:ts` passes: Prettier, ESLint, and tsc in strict mode with no `any`.
+- [x] The queue shows 25 rows in queue order, claim ids in JetBrains Mono, money as `$420.00`, and state chips in Butter for waiting, Cerulean for in progress, Pit for waiting for sign-off and Avocado for decided, each with Skin or white text as the brand says.
+- [x] Opening `CLM-1001` shows the story, 3 items, 4 documents, the Premium limits, the Rome trip and Maya Patel's earlier claim; a back control returns to the queue.
+- [x] A decided claim shows the decision, the payout, the reason, and section 3, Trip Delay, with its text; a claim waiting for sign-off says the payment is held for a handler.
+- [x] Light mode: page `#F3F7EA`, white panels, headings in `#4F7A28`. Dark mode: page `#18220F`, black panels, lightened Avocado. Panels rounded with no outline; no one-sided borders, no line across the top, no gradients. Checked by screenshot in both schemes.
+- [x] `vitest run --root dashboard --coverage` passes at or above 80% statements, with `fetch` stubbed.
+- [x] `npm run check:ts` passes: Prettier, ESLint, and tsc in strict mode with no `any`.
 
 ---
 

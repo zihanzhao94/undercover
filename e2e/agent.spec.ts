@@ -14,14 +14,19 @@ test("the claim page shows the agent at work", async ({ page, request }) => {
   await expect(heading.getByText("Waiting")).toBeVisible();
   await expect(page.getByText(/No steps yet/)).toBeVisible();
 
-  await send(request, "/api/claims/CLM-1003/start", { thread_id: "e2e-1" });
+  await send(request, "/api/claims/CLM-1003/start", {
+    thread_id: "e2e-1",
+    run_id: null,
+  });
   await send(request, "/api/claims/CLM-1003/steps", {
     kind: "tool_call",
     content: 'get_claim(claim_id="CLM-1003")',
+    request_id: "e2e-1-1",
   });
   await send(request, "/api/claims/CLM-1003/steps", {
     kind: "tool_result",
     content: 'get_claim: {"claim_id":"CLM-1003"}',
+    request_id: "e2e-1-2",
   });
   await expect(heading.getByText("In progress")).toBeVisible();
   await expect(
@@ -42,6 +47,7 @@ test("the claim page shows the agent at work", async ({ page, request }) => {
   await send(request, "/api/claims/CLM-1003/steps", {
     kind: "message",
     content: "Approved and paid $500.00.",
+    request_id: "e2e-1-3",
   });
   await expect(heading.getByText("Decided")).toBeVisible();
   const decision = page.locator("section", {
@@ -56,7 +62,10 @@ test("a handler signs off a payout over the limit", async ({
   page,
   request,
 }) => {
-  await send(request, "/api/claims/CLM-1020/start", { thread_id: "e2e-2" });
+  await send(request, "/api/claims/CLM-1020/start", {
+    thread_id: "e2e-2",
+    run_id: null,
+  });
   await send(request, "/api/claims/CLM-1020/decision", {
     decision: "approve",
     payout: 1350,

@@ -21,6 +21,7 @@ def test_list_claims(client):
         "status": "waiting",
         "decision": None,
         "payout": None,
+        "paid": False,
     }
 
 
@@ -51,22 +52,52 @@ def test_get_claim_history_leaves_out_personal_details(client):
         assert field not in response.text
 
 
+def test_list_sections(client):
+    sections = client.get("/api/sections").json()
+    numbers = [(s["document"], s["number"]) for s in sections]
+    assert numbers == [("wording", n) for n in range(1, 13)] + [
+        ("manual", n) for n in range(1, 15)
+    ]
+    titles = {(s["document"], s["number"]): s for s in sections}
+    assert titles["wording", 3]["title"] == "Trip Delay"
+    assert "Electronics Plus" in titles["wording", 8]["topics"]
+    assert "Family member" in titles["wording", 12]["topics"]
+    assert titles["manual", 7]["title"] == "Interpretation notes"
+    assert "Wild animals" in titles["manual", 7]["topics"]
+    assert "text" not in sections[0]
+
+
+def test_get_section(client):
+    section = client.get("/api/sections/manual/9").json()
+    assert section["title"] == "Repeat claims"
+    assert section["text"].startswith("Before deciding any claim")
+    assert section["text"].endswith("no reason to look harder at the later one.")
+
+
+def test_instructions_include_the_wording(client):
+    text = client.get("/api/instructions").json()["text"]
+    assert "## 10. How we work out your payment" in text
+
+
 def test_unknown_ids(client):
     for path in (
+        "/api/sections/manual/9999",
+        "/api/sections/9999/1",
         "/api/claims/CLM-9999",
         "/api/policies/POL-9999",
         "/api/customers/CUS-9999/claims",
     ):
         response = client.get(path)
         assert response.status_code == 404
-        assert "9999 not found" in response.json()["detail"]
+        assert "9999" in response.json()["detail"]
+        assert "not found" in response.json()["detail"]
 
 
 def test_seed_command(capsys):
     seed.main()
     assert capsys.readouterr().out == (
-        "Seeded 25 claims, 50 policies, 49 customers and 3 handlers "
-        "into undercover.db\n"
+        "Seeded 25 claims, 50 policies, 49 customers, 3 handlers "
+        "and 26 sections into undercover.db\n"
     )
 
 

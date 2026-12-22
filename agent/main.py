@@ -61,7 +61,11 @@ def steps(message: AnyMessage) -> list[tuple[str, str]]:
 
 def run(claim_id: str, thread_id: str, llm: BaseChatModel | None = None) -> str:
     """Work one claim, recording each step with the backend, and return the reply."""
-    call_backend("POST", f"/api/claims/{claim_id}/start", {"thread_id": thread_id})
+    call_backend(
+        "POST",
+        f"/api/claims/{claim_id}/start",
+        {"thread_id": thread_id, "run_id": None},
+    )
     instructions = call_backend("GET", "/api/instructions")["text"]
     agent = create_agent(
         llm or model(),
@@ -81,7 +85,11 @@ def run(claim_id: str, thread_id: str, llm: BaseChatModel | None = None) -> str:
                 call_backend(
                     "POST",
                     f"/api/claims/{claim_id}/steps",
-                    {"kind": kind, "content": content},
+                    {
+                        "kind": kind,
+                        "content": content,
+                        "request_id": str(uuid.uuid4()),
+                    },
                 )
         messages = state["messages"]
     return messages[-1].text

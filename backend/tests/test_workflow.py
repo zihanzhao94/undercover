@@ -3,25 +3,7 @@ from contextlib import closing
 
 import pytest
 
-
-def start(client, claim_id):
-    return client.post(f"/api/claims/{claim_id}/start", json={"thread_id": "t-1"})
-
-
-def decide(client, claim_id, decision, payout):
-    return client.post(
-        f"/api/claims/{claim_id}/decision",
-        json={
-            "decision": decision,
-            "payout": payout,
-            "section": "Section 3, Trip Delay",
-            "reason": "The delay was covered.",
-        },
-    )
-
-
-def pay(client, claim_id, amount):
-    return client.post(f"/api/claims/{claim_id}/payment", json={"amount": amount})
+from backend.tests.steps import decide, fail, pay, start, step
 
 
 def sign_off(client, claim_id, handler_id):
@@ -39,23 +21,18 @@ def test_start_claim(client):
 
 
 def test_start_needs_a_thread_id(client):
-    response = client.post("/api/claims/CLM-1001/start", json={"thread_id": ""})
+    response = client.post(
+        "/api/claims/CLM-1001/start", json={"thread_id": "", "run_id": None}
+    )
     assert response.status_code == 422
 
 
 def test_steps(client):
-    assert (
-        client.post(
-            "/api/claims/CLM-1001/steps", json={"kind": "message", "content": "Hi"}
-        ).status_code
-        == 409
-    )
+    assert step(client, "CLM-1001", "message", "Hi", "r-0").status_code == 409
     start(client, "CLM-1001")
-    for kind, content in (("tool_call", "get_claim"), ("tool_result", "{}")):
-        response = client.post(
-            "/api/claims/CLM-1001/steps", json={"kind": kind, "content": content}
-        )
-        assert response.status_code == 200
+    assert step(client, "CLM-1001", "tool_call", "get_claim", "r-1").status_code == 200
+    first = step(client, "CLM-1001", "tool_result", "{}", "r-2").json()
+    assert step(client, "CLM-1001", "tool_result", "{}", "r-2").json() == first
     steps = client.get("/api/claims/CLM-1001/steps").json()
     assert [(s["kind"], s["content"]) for s in steps] == [
         ("tool_call", "get_claim"),
@@ -69,10 +46,7 @@ def test_steps(client):
 
 def test_step_kind_must_be_known(client):
     start(client, "CLM-1001")
-    response = client.post(
-        "/api/claims/CLM-1001/steps", json={"kind": "thought", "content": "Hmm"}
-    )
-    assert response.status_code == 422
+    assert step(client, "CLM-1001", "thought", "Hmm", "r-1").status_code == 422
 
 
 def test_decision_needs_a_claim_in_progress(client):
@@ -117,6 +91,7 @@ def test_approve_and_pay_within_the_limit(client):
     assert response.json()["amount"] == 420.0
     assert response.json()["signed_off_by"] is None
     assert client.get("/api/claims/CLM-1001").json()["payment"]["amount"] == 420.0
+    assert client.get("/api/claims").json()[0]["paid"] is True
     assert pay(client, "CLM-1001", 420.0).status_code == 409
 
 
@@ -202,6 +177,39 @@ def test_declines_and_referrals_are_decided_and_unpaid(client, decision):
 
 def test_pay_needs_an_approval(client):
     start(client, "CLM-1001")
+    assert pay(client, "CLM-1001", 420.0).status_code == 409
+
+
+def test_a_claim_that_fails_twice_is_left_for_a_handler(client):
+    start(client, "CLM-1001")
+    assert fail(client, "CLM-1001", "Timed out").json()["status"] == "waiting"
+    start(client, "CLM-1001", thread_id="t-2")
+    claim = fail(client, "CLM-1001", "Timed out again").json()
+    assert claim["status"] == "left_for_handler"
+    assert claim["decision"] is None
+    assert start(client, "CLM-1001").status_code == 409
+    steps = client.get("/api/claims/CLM-1001/steps").json()
+    assert [(s["thread_id"], s["kind"], s["content"]) for s in steps] == [
+        ("t-1", "error", "Timed out"),
+        ("t-2", "error", "Timed out again"),
+    ]
+
+
+def test_only_a_claim_in_progress_can_fail(client):
+    assert fail(client, "CLM-1001").status_code == 409
+    start(client, "CLM-1001")
+    decide(client, "CLM-1001", "decline", 0)
+    assert fail(client, "CLM-1001").status_code == 409
+    assert client.get("/api/claims/CLM-1001/steps").json() == []
+
+
+def test_a_claim_decided_on_its_second_try_is_decided_and_paid_once(client):
+    start(client, "CLM-1001")
+    fail(client, "CLM-1001")
+    start(client, "CLM-1001")
+    assert decide(client, "CLM-1001", "approve", 420.0).status_code == 200
+    assert pay(client, "CLM-1001", 420.0).status_code == 200
+    assert decide(client, "CLM-1001", "approve", 420.0).status_code == 409
     assert pay(client, "CLM-1001", 420.0).status_code == 409
 
 

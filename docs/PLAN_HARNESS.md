@@ -102,18 +102,18 @@ Add `sections`, `runs` and `todos`, with a started flag per to-do item. Add `fai
 
 Add the tables, the operations above and the new claim state. This comes first because both agents and the dashboard depend on it. `get_instructions` and the agent stay as they are until phase 2.
 
-- [ ] `uv run -m backend.seed` rebuilds the database and also reports 26 sections
-- [ ] `curl -s localhost:8000/api/sections` returns 12 wording and 14 manual sections, with "Wild animals" among the topics of manual section 7
-- [ ] `get_section` returns manual section 9, "Repeat claims", in full, and an unknown document or number returns 404
-- [ ] pytest: one failure gives `waiting` and two give `left_for_handler`, each with its reason recorded as an `error` step
-- [ ] pytest: `fail_claim` returns 409 for a claim that is waiting or decided, and a claim left for a handler can't be started
-- [ ] pytest: `save_todos` stores the list in order, and `get_latest_run` returns it with each of the four states as the claims change
-- [ ] pytest: `save_todos` returns 422 for exceeding the cap, duplicates, adding unknown or decided claims, or dropping a started claim. Keeping a completed item while reordering succeeds
-- [ ] pytest: the pilot's `get_instructions` still returns the wording, including section 10
-- [ ] pytest: recovering an interrupted run returns only its `in_progress` claims to `waiting` with failure counts unchanged. Completed claims and held approvals keep their status
-- [ ] pytest: a claim that failed once and is then decided refuses a second decision and a second payment with 409
-- [ ] The OpenAPI rules test passes with the new operations
-- [ ] `npm run check` passes
+- [x] `uv run -m backend.seed` rebuilds the database and also reports 26 sections
+- [x] `curl -s localhost:8000/api/sections` returns 12 wording and 14 manual sections, with "Wild animals" among the topics of manual section 7
+- [x] `get_section` returns manual section 9, "Repeat claims", in full, and an unknown document or number returns 404
+- [x] pytest: one failure gives `waiting` and two give `left_for_handler`, each with its reason recorded as an `error` step
+- [x] pytest: `fail_claim` returns 409 for a claim that is waiting or decided, and a claim left for a handler can't be started
+- [x] pytest: `save_todos` stores the list in order, and `get_latest_run` returns it with each of the four states as the claims change
+- [x] pytest: `save_todos` returns 422 for exceeding the cap, duplicates, adding unknown or decided claims, or dropping a started claim. Keeping a completed item while reordering succeeds
+- [x] pytest: the pilot's `get_instructions` still returns the wording, including section 10
+- [x] pytest: recovering an interrupted run returns only its `in_progress` claims to `waiting` with failure counts unchanged. Completed claims and held approvals keep their status
+- [x] pytest: a claim that failed once and is then decided refuses a second decision and a second payment with 409
+- [x] The OpenAPI rules test passes with the new operations
+- [x] `npm run check` passes
 
 ## Phase 2: The claim agent
 

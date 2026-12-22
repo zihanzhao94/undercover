@@ -1,6 +1,6 @@
 # Status
 
-The claims pilot in `docs/PLAN.md` is built: all six phases are done.
+The claims pilot in `docs/PLAN.md` is built. The agent's harness in `docs/PLAN_HARNESS.md` is under way: phase 1 of 5 is done.
 
 ## Running it
 
@@ -11,6 +11,7 @@ The claims pilot in `docs/PLAN.md` is built: all six phases are done.
 ## Built
 
 - `backend/`: SQLite database seeded from `data/` (never `data/evals/`), at `undercover.db` or the path in `UNDERCOVER_DB`, created on startup when missing. Read operations: `health`, `list_claims`, `get_claim`, `get_policy`, `get_claim_history`, `list_handlers`, `list_steps`, `get_instructions`. Workflow operations: `start_claim`, `record_step`, `record_decision`, `pay_claim`, `sign_off_claim`. A claim moves from waiting to in progress to decided, or to waiting for sign-off when an approval pays over the limit in `company.json`. `pay_claim` refuses such a payout with a 403 until a handler signs off, and signing off pays it. The agent's instructions are in `backend/instructions.md`, and `get_instructions` serves them followed by the policy wording. A test checks that every operation follows the API rules.
+- `backend/`, for the harness: `list_sections` and `get_section` serve the 12 sections of the policy wording and the 14 of the claims manual. `fail_claim` puts a claim back in the queue after one failure and leaves it for a handler after two. In `backend/runs.py`, `start_run`, `save_todos`, `finish_run` and `get_latest_run` keep each run of the queue with its to-do list, whose items take their state from the claims. `start_claim` and `save_todos` enforce the run's cap, and `recover_claims` puts claims from an interrupted run back in the queue. The agent doesn't use these yet.
 - `agent/`: `run(claim_id, thread_id)` starts the claim, fetches its instructions from the backend and works the claim with five tools named after backend operations: `get_claim`, `get_policy`, `get_claim_history`, `record_decision` and `pay_claim`. It records every tool call, tool result and message as a step. `work_queue()` runs it on each waiting claim, and reports a failed claim and moves on.
 - `dashboard/`: the queue (`/`), with counts by state and a line per claim. A claim in full (`/claims/:claimId`), with its policy, earlier claims, the decision and payment, the agent's steps as it works, and a sign-off form for a held payout. The agent's instructions (`/instructions`), read only. The queue and a claim page refresh every two seconds. Styled to `BRAND.md` in light and dark mode.
 - `e2e/`: tests of the three pages, the agent's steps appearing on a claim page, and a handler signing off a held payout. Playwright runs its own backend on port 8001 with `e2e/undercover.db`, and its own dashboard on port 5174, so it can run next to `npm run dev`.

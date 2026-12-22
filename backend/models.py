@@ -4,9 +4,13 @@ from typing import Literal, Self
 
 from pydantic import BaseModel, Field, model_validator
 
-Status = Literal["waiting", "in_progress", "waiting_for_sign_off", "decided"]
+Status = Literal[
+    "waiting", "in_progress", "waiting_for_sign_off", "decided", "left_for_handler"
+]
 DecisionKind = Literal["approve", "decline", "refer"]
-StepKind = Literal["tool_call", "tool_result", "message"]
+StepKind = Literal["tool_call", "tool_result", "section_read", "message", "error"]
+RunStatus = Literal["running", "completed", "incomplete"]
+TodoState = Literal["to_do", "in_progress", "done", "left_for_handler"]
 
 
 class Item(BaseModel):
@@ -45,6 +49,7 @@ class ClaimSummary(BaseModel):
     status: Status
     decision: DecisionKind | None
     payout: float | None
+    paid: bool
 
 
 class Claim(BaseModel):
@@ -111,17 +116,73 @@ class Step(BaseModel):
     created_at: str
 
 
+class SectionSummary(BaseModel):
+    document: str
+    number: int
+    title: str
+    topics: list[str]
+
+
+class Section(BaseModel):
+    document: str
+    number: int
+    title: str
+    text: str
+
+
 class Instructions(BaseModel):
     text: str
 
 
+class Todo(BaseModel):
+    claim_id: str
+    note: str
+    state: TodoState
+
+
+class Run(BaseModel):
+    run_id: int
+    claim_cap: int | None
+    status: RunStatus
+    started_at: str
+    finished_at: str | None
+    summary: str | None
+    todos: list[Todo]
+
+
 class StartRequest(BaseModel):
     thread_id: str = Field(min_length=1)
+    run_id: int | None = Field(description="Null when the claim is run by name")
 
 
 class StepRequest(BaseModel):
     kind: StepKind
     content: str = Field(min_length=1)
+    request_id: str = Field(
+        min_length=1, description="Sending the same id again records nothing new"
+    )
+
+
+class FailureRequest(BaseModel):
+    reason: str = Field(min_length=1)
+
+
+class RunRequest(BaseModel):
+    claim_cap: int | None = Field(ge=1, description="Null for no cap")
+
+
+class TodoRequest(BaseModel):
+    claim_id: str
+    note: str = Field(description="A few words on why the claim is here in the list")
+
+
+class TodosRequest(BaseModel):
+    todos: list[TodoRequest] = Field(min_length=1)
+
+
+class FinishRequest(BaseModel):
+    status: Literal["completed", "incomplete"]
+    summary: str = Field(min_length=1)
 
 
 class DecisionRequest(BaseModel):

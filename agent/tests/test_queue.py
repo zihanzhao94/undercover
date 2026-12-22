@@ -74,7 +74,10 @@ def test_work_queue_reports_failures_and_moves_on(
     monkeypatch, capsys, client, three_waiting
 ):
     def run(claim_id, thread_id):
-        client.post(f"/api/claims/{claim_id}/start", json={"thread_id": thread_id})
+        client.post(
+            f"/api/claims/{claim_id}/start",
+            json={"thread_id": thread_id, "run_id": None},
+        )
         if claim_id == "CLM-1001":
             raise main.BackendError("503: The model is unavailable")
         if claim_id == "CLM-1003":

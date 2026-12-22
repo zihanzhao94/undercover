@@ -131,7 +131,7 @@ class Section(BaseModel):
 
 
 class Instructions(BaseModel):
-    text: str
+    claim: str
 
 
 class Todo(BaseModel):
@@ -191,7 +191,7 @@ class DecisionRequest(BaseModel):
         ge=0, description="In US dollars, 0 for a decline or referral"
     )
     section: str = Field(
-        min_length=1, description="The section of the policy wording relied on"
+        min_length=1, description="The section of the wording or manual relied on"
     )
     reason: str = Field(
         min_length=1, description="Two or three sentences explaining the decision"

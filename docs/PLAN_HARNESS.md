@@ -119,23 +119,23 @@ Add the tables, the operations above and the new claim state. This comes first b
 
 Give the claim agent the section tools, new instructions, the new default model, and retries. Build `work_claim`, and use it for a named claim. Show the claim instructions on the instructions page. Update `docs/SPEC.md` so that decisions follow the wording and the manual, and add the model to `docs/TECH_STACK.md`.
 
-- [ ] Switch `get_instructions`, the agent, dashboard and their tests to the new response together. Remove `settings.policy_wording` only after this switch
-- [ ] Stub: the claim agent's first prompt is its instructions and the claim id, with no text from the wording or the manual
-- [ ] Stub: working two claims in a row, the second agent's messages contain nothing from the first
-- [ ] Stub: each section read appears in the claim's steps as `section_read`, with its document, number and title
-- [ ] Stub: `work_claim` returns one line taken from the backend, such as `CLM-1001  approve  $420.00, paid`, or the claim id with what went wrong
-- [ ] Stub: timeouts, provider errors, 429s and temporary 5xx errors are retried. A sign-off 403 and a 422 are returned without automatic retries
-- [ ] Stub: lose the response after a successful start, step, failure, decision or payment. Each write takes effect once and no claim remains in progress
-- [ ] Stub: an agent that stops without deciding, or passes 30 model calls, counts as a failure
-- [ ] Stub: a named claim that fails is tried again, and after a second failure is `left_for_handler`
-- [ ] Stub: an error after approval ends with one payment, and an approval over $1,000 stays unpaid and waits for sign-off
-- [ ] pytest: the default model is `deepseek/deepseek-v4.1-flash` with low reasoning effort, and `MODEL_NAME` overrides it
-- [ ] Live: CLM-1019 reads manual section 9 and refers the third claim in 12 months to Special Investigations with no payment
-- [ ] Live: CLM-1020 reads manual section 7 and approves $240 for accidental loss to a wild animal without requiring a police report
-- [ ] Live: CLM-1022 reads manual section 10 and approves $155 ($35 per day for two days of meals plus $85 for rebooking)
-- [ ] `docs/SPEC.md` no longer lists the manual under "Not for now", and says the wording comes first
-- [ ] `grep -rn evals backend agent dashboard/src` finds nothing
-- [ ] `npm run check` passes
+- [x] Switch `get_instructions`, the agent, dashboard and their tests to the new response together. Remove `settings.policy_wording` only after this switch
+- [x] Stub: the claim agent's first prompt is its instructions and the claim id, with no text from the wording or the manual
+- [x] Stub: working two claims in a row, the second agent's messages contain nothing from the first
+- [x] Stub: each section read appears in the claim's steps as `section_read`, with its document, number and title
+- [x] Stub: `work_claim` returns one line taken from the backend, such as `CLM-1001  approve  $420.00, paid`, or the claim id with what went wrong
+- [x] Stub: timeouts, provider errors, 429s and temporary 5xx errors are retried. A sign-off 403 and a 422 are returned without automatic retries
+- [x] Stub: lose the response after a successful start, step, failure, decision or payment. Each write takes effect once and no claim remains in progress
+- [x] Stub: an agent that stops without deciding, or passes 30 model calls, counts as a failure
+- [x] Stub: a named claim that fails is tried again, and after a second failure is `left_for_handler`
+- [x] Stub: an error after approval ends with one payment, and an approval over $1,000 stays unpaid and waits for sign-off
+- [x] pytest: the default model is `deepseek/deepseek-v4.1-flash` with low reasoning effort, and `MODEL_NAME` overrides it
+- [x] Live: CLM-1019 reads manual section 9 and refers the third claim in 12 months to Special Investigations with no payment
+- [x] Live: CLM-1020 reads manual section 7 and approves $240 for accidental loss to a wild animal without requiring a police report
+- [x] Live: CLM-1022 reads manual section 10 and approves $155 ($35 per day for two days of meals plus $85 for rebooking)
+- [x] `docs/SPEC.md` no longer lists the manual under "Not for now", and says the wording comes first
+- [x] `grep -rn evals backend agent dashboard/src` finds nothing
+- [x] `npm run check` passes
 
 ## Phase 3: The queue agent
 

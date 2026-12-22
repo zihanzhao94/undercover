@@ -1,53 +1,70 @@
-"""The UnderCover Agent."""
+"""The UnderCover Agent, working one claim."""
 
 import json
 import os
 import uuid
-from collections import Counter
 from typing import Any
 
 from dotenv import load_dotenv
 from langchain.agents import create_agent
-from langchain_core.language_models import BaseChatModel
+from langchain.agents.middleware import (
+    AgentMiddleware,
+    ModelCallLimitMiddleware,
+    ModelRetryMiddleware,
+)
 from langchain_core.messages import AIMessage, AnyMessage, ToolMessage
 from langchain_openai import ChatOpenAI
 from langgraph.checkpoint.memory import InMemorySaver
 from pydantic import SecretStr
 
-from agent.tools import TOOLS, request
+from agent.backend import (
+    call_backend,
+    fail_claim,
+    get_claim,
+    pay_claim,
+    record_step,
+    start_claim,
+)
+from agent.tools import TOOLS
 
 load_dotenv(override=True)
 
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
-DEFAULT_MODEL = "openai/gpt-6-luna"
+DEFAULT_MODEL = "deepseek/deepseek-v4.1-flash"
+MAX_MODEL_CALLS = 30
 
 
 def model() -> ChatOpenAI:
-    """Return the model named in MODEL_NAME, or GPT-6 Luna by default."""
+    """Return the model named in MODEL_NAME, or DeepSeek V4.1 Flash by default."""
     name = os.getenv("MODEL_NAME")
     return ChatOpenAI(
         model=name or DEFAULT_MODEL,
         base_url=OPENROUTER_BASE_URL,
         api_key=SecretStr(os.environ["OPENROUTER_API_KEY"]),
         reasoning_effort=None if name else "low",
+        timeout=120,
+        max_retries=0,  # the middleware retries instead
     )
 
 
-class BackendError(Exception):
-    """The backend refused a request the agent's run depends on."""
+def safeguards(max_calls: int) -> list[AgentMiddleware[Any, Any]]:
+    """Return middleware that retries model calls and stops an agent that loops."""
+    return [
+        ModelRetryMiddleware(max_retries=3, initial_delay=2, on_failure="error"),
+        ModelCallLimitMiddleware(run_limit=max_calls, exit_behavior="error"),
+    ]
 
 
-def call_backend(method: str, path: str, body: dict[str, Any] | None = None) -> Any:
-    """Call the backend and return its JSON, raising if it refuses."""
-    response = request(method, path, body)
-    if response.is_error:
-        raise BackendError(f"{response.status_code}: {response.json()['detail']}")
-    return response.json()
+def describe(error: Exception) -> str:
+    """Put an error on one line of a readable length."""
+    return " ".join(f"{type(error).__name__}: {error}".split())[:300]
 
 
 def steps(message: AnyMessage) -> list[tuple[str, str]]:
     """Turn one message from the agent's run into steps for the dashboard."""
     if isinstance(message, ToolMessage):
+        if message.name == "get_section" and message.text.startswith("{"):
+            return [("section_read", message.text)]
         return [("tool_result", f"{message.name}: {message.text}")]
     found = []
     if message.text:
@@ -59,62 +76,81 @@ def steps(message: AnyMessage) -> list[tuple[str, str]]:
     return found
 
 
-def run(claim_id: str, thread_id: str, llm: BaseChatModel | None = None) -> str:
-    """Work one claim, recording each step with the backend, and return the reply."""
-    call_backend(
-        "POST",
-        f"/api/claims/{claim_id}/start",
-        {"thread_id": thread_id, "run_id": None},
-    )
-    instructions = call_backend("GET", "/api/instructions")["text"]
+def work(claim_id: str, thread_id: str) -> None:
+    """Work a claim with a new agent, recording each step as it happens."""
     agent = create_agent(
-        llm or model(),
+        model(),
         tools=TOOLS,
-        system_prompt=instructions,
+        system_prompt=call_backend("GET", "/api/instructions")["claim"],
+        middleware=safeguards(MAX_MODEL_CALLS),
         checkpointer=InMemorySaver(),
     )
-    states = agent.stream(
+    seen = 1
+    for state in agent.stream(
         {"messages": [{"role": "user", "content": f"Claim {claim_id}"}]},
         config={"configurable": {"thread_id": thread_id}},
         stream_mode="values",
-    )
-    messages = next(states)["messages"]
-    for state in states:
-        for message in state["messages"][len(messages) :]:
+    ):
+        for message in state["messages"][seen:]:
             for kind, content in steps(message):
-                call_backend(
-                    "POST",
-                    f"/api/claims/{claim_id}/steps",
-                    {
-                        "kind": kind,
-                        "content": content,
-                        "request_id": str(uuid.uuid4()),
-                    },
-                )
-        messages = state["messages"]
-    return messages[-1].text
+                record_step(claim_id, kind, content)
+        seen = len(state["messages"])
+
+
+def run(claim_id: str, thread_id: str, run_id: int | None = None) -> str:
+    """Work one claim from a clean start and say in one line how it went."""
+    start_claim(claim_id, thread_id, run_id)
+    problem = None
+    try:
+        work(claim_id, thread_id)
+    except Exception as error:  # whatever went wrong, the claim mustn't get stuck
+        problem = describe(error)
+
+    claim = get_claim(claim_id)
+    if claim["status"] == "in_progress":
+        problem = problem or "The agent stopped without a decision"
+        claim = fail_claim(claim_id, thread_id, problem)
+        waiting = claim["status"] == "waiting"
+        outcome = "failed, back in the queue" if waiting else "left for a handler"
+        return f"{claim_id}  {outcome}: {problem}"
+
+    if problem:
+        record_step(claim_id, "error", problem)
+    decision = claim["decision"]
+    if decision["decision"] != "approve":
+        return f"{claim_id}  {decision['decision']}"
+    line = f"{claim_id}  approve  ${decision['payout']:,.2f}"
+    if claim["status"] == "waiting_for_sign_off":
+        return f"{line}, waiting for sign-off"
+    if claim["payment"] is None:
+        pay_claim(claim_id, decision["payout"])
+    return f"{line}, paid"
+
+
+def recover() -> None:
+    """Put right what an interrupted run left: claims in progress, unpaid approvals."""
+    call_backend("POST", "/api/recovery")
+    for claim in call_backend("GET", "/api/claims"):
+        approved = claim["status"] == "decided" and claim["decision"] == "approve"
+        if approved and not claim["paid"]:
+            pay_claim(claim["claim_id"], claim["payout"])
+
+
+def work_one(claim_id: str) -> None:
+    """Work the claim named, with a second try if the first one fails."""
+    recover()
+    try:
+        print(run(claim_id, str(uuid.uuid4())), flush=True)
+        if get_claim(claim_id)["status"] == "waiting":
+            print(run(claim_id, str(uuid.uuid4())), flush=True)
+    except KeyboardInterrupt:
+        call_backend("POST", "/api/recovery")
+        raise
 
 
 def work_queue() -> None:
-    """Work every waiting claim in queue order, printing each decision and a count."""
-    outcomes: Counter[str] = Counter()
+    """Work every waiting claim in queue order, printing how each one went."""
+    recover()
     for claim in call_backend("GET", "/api/claims"):
-        if claim["status"] != "waiting":
-            continue
-        claim_id = claim["claim_id"]
-        try:
-            run(claim_id, str(uuid.uuid4()))
-        except Exception as error:  # one failed claim shouldn't stop the queue
-            print(f"{claim_id}  failed: {error}", flush=True)
-            outcomes["failed"] += 1
-            continue
-        decision = call_backend("GET", f"/api/claims/{claim_id}")["decision"]
-        if decision is None:
-            print(f"{claim_id}  undecided", flush=True)
-            outcomes["undecided"] += 1
-        else:
-            outcome = decision["decision"]
-            print(f"{claim_id}  {outcome}  ${decision['payout']:,.2f}", flush=True)
-            outcomes[outcome] += 1
-    counts = ", ".join(f"{outcomes[name]} {name}" for name in sorted(outcomes))
-    print(f"Worked {outcomes.total()} claims: {counts or 'none waiting'}")
+        if claim["status"] == "waiting":
+            print(run(claim["claim_id"], str(uuid.uuid4())), flush=True)

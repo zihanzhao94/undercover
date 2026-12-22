@@ -74,9 +74,9 @@ def test_get_section(client):
     assert section["text"].endswith("no reason to look harder at the later one.")
 
 
-def test_instructions_include_the_wording(client):
-    text = client.get("/api/instructions").json()["text"]
-    assert "## 10. How we work out your payment" in text
+def test_get_instructions(client):
+    instructions = client.get("/api/instructions").json()
+    assert instructions["claim"].startswith("# Working a claim")
 
 
 def test_unknown_ids(client):

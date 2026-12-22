@@ -9,12 +9,12 @@ export function InstructionsPage() {
     <>
       <h1>Agent instructions</h1>
       <p className="lead">
-        What the agent reads before it works a claim: its instructions, then the
-        policy wording. This page is read only.
+        What the agent is told before it starts. It looks up the policy wording
+        and the claims manual as it works. This page is read only.
       </p>
       <section className="panel">
         {data ? (
-          <pre className="instructions">{data.text}</pre>
+          <pre className="instructions">{data.claim}</pre>
         ) : (
           <Message error={error} />
         )}

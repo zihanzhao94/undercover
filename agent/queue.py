@@ -2,6 +2,7 @@
 
 import signal
 import uuid
+from collections import Counter
 from threading import Event, Lock
 from typing import Any, TypedDict
 
@@ -39,6 +40,30 @@ def missed_claims() -> list[str]:
     others = [c["claim_id"] for c in waiting_claims() if c["claim_id"] not in listed]
     cap = run["claim_cap"]
     return todo + (others if cap is None else others[: cap - len(listed)])
+
+
+def count_outcomes() -> str:
+    """Say how many of the run's claims were worked, and how each one ended."""
+    run = call_backend("GET", "/api/runs/latest")
+    listed = {t["claim_id"] for t in run["todos"]}
+    outcomes = Counter(
+        outcome(claim)
+        for claim in call_backend("GET", "/api/claims")
+        if claim["claim_id"] in listed
+        and claim["status"] not in ("waiting", "in_progress")
+    )
+    counts = ", ".join(f"{count} {name}" for name, count in outcomes.items())
+    return f"Claims worked: {outcomes.total()}" + (f" ({counts})." if counts else ".")
+
+
+def outcome(claim: Any) -> str:
+    """Name how a finished claim ended."""
+    if claim["status"] == "left_for_handler":
+        return "left for a handler"
+    if claim["status"] == "waiting_for_sign_off":
+        return "approved and waiting for sign-off"
+    names = {"approve": "approved and paid", "decline": "declined", "refer": "referred"}
+    return names[claim["decision"]]
 
 
 def show_run() -> str:
@@ -151,6 +176,7 @@ def work_queue(claim_cap: int | None) -> None:
         summary = f"The run stopped early. {main.describe(error)}"
     finally:
         signal.signal(signal.SIGINT, previous)
+        summary = f"{count_outcomes()}\n{summary}"
         if missed := missed_claims():
             status = "incomplete"
             summary = f"{summary}\nStill waiting: {', '.join(missed)}."

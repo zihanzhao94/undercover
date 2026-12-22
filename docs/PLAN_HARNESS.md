@@ -172,15 +172,15 @@ The panel refreshes every two seconds, like the rest of the page.
 
 ## Phase 5: The live run and the documents
 
-- [ ] Live: after `uv run -m backend.seed`, with `MODEL_NAME` unset, `uv run -m agent --cap 5` works five claims on the default model and prints five lines and a summary
-- [ ] Live: afterwards `curl -s localhost:8000/api/claims` shows 20 claims `waiting` and none `in_progress`
-- [ ] Browser, during that run: the to-do list fills in and is ticked off, and a claim's steps appear with the sections it read
-- [ ] Live: every approval of $1,000 or less has one payment equal to its payout, and every larger one waits for sign-off with no payment
-- [ ] `docs/SPEC.md` describes the queue run, the to-do list and claims left for a handler
-- [ ] `docs/TECH_STACK.md` describes the two agents, the section tools and the default model
-- [ ] `docs/STATUS.md` gives the three commands, what's built and the results of the live run
-- [ ] `docs/PLAN.md` is unchanged
-- [ ] `npm run check` passes
+- [x] Live: after `uv run -m backend.seed`, with `MODEL_NAME` unset, `uv run -m agent --cap 5` works five claims on the default model and prints five lines and a summary
+- [x] Live: afterwards `curl -s localhost:8000/api/claims` shows 20 claims `waiting` and none `in_progress`
+- [x] Browser, during that run: the to-do list fills in and is ticked off, and a claim's steps appear with the sections it read
+- [x] Live: every approval of $1,000 or less has one payment equal to its payout, and every larger one waits for sign-off with no payment
+- [x] `docs/SPEC.md` describes the queue run, the to-do list and claims left for a handler
+- [x] `docs/TECH_STACK.md` describes the two agents, the section tools and the default model
+- [x] `docs/STATUS.md` gives the three commands, what's built and the results of the live run
+- [x] `docs/PLAN.md` is unchanged
+- [x] `npm run check` passes
 
 ## Before building
 

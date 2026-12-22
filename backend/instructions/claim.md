@@ -38,7 +38,7 @@ Approve a claim that is clearly covered and decline one that is clearly excluded
 
 ## Working out the payout
 
-Follow the order the wording gives, with the limits for the customer's plan. Write the sum out line by line before you record it: each item, what is taken off, and the cap. A decline or a referral has a payout of 0.
+Follow the order the wording gives, with the limits for the customer's plan. Write the sum out line by line before you record it: each item, what is taken off, and the cap. Give separate items their own lines, even when the claim lists them together, so that each one is held to its own limit. Then add the lines up again and check that they come to the payout. The sum in your reason must be the same one. A decline or a referral has a payout of 0.
 
 ## Recording the decision
 

@@ -55,11 +55,12 @@ def test_a_run_works_every_claim_in_the_order_the_agent_chose(
     )
     cli.main([])
     lines = [f"{claim_id}  decline" for claim_id in order]
-    assert capsys.readouterr().out.splitlines() == [*lines, "All worked."]
+    counts = "Claims worked: 25 (25 declined)."
+    assert capsys.readouterr().out.splitlines() == [*lines, counts, "All worked."]
     assert waiting(client) == []
     run = latest(client)
     assert (run["status"], run["claim_cap"]) == ("completed", None)
-    assert run["summary"] == "All worked."
+    assert run["summary"] == f"{counts}\nAll worked."
     assert [todo["claim_id"] for todo in run["todos"]] == order
 
 
@@ -89,7 +90,11 @@ def test_a_cap_leaves_the_rest_waiting(client, use_model):
         "CLM-1003  not worked: 409: Claim CLM-1003 is not on the to-do list"
     )
     assert len(waiting(client)) == 23
-    assert latest(client)["status"] == "completed"
+    run = latest(client)
+    assert run["status"] == "completed"
+    assert run["summary"].startswith(
+        "Claims worked: 2 (1 approved and waiting for sign-off, 1 declined)."
+    )
 
 
 def test_a_failed_claim_keeps_its_place_and_is_tried_again(client, use_model, capsys):
@@ -121,6 +126,7 @@ def test_a_failed_claim_keeps_its_place_and_is_tried_again(client, use_model, ca
         f"CLM-1001  failed, back in the queue: {NO_DECISION}",
         "CLM-1002  decline",
         "CLM-1001  approve  $420.00, paid",
+        "Claims worked: 2 (1 approved and paid, 1 declined).",
         "All worked.",
     ]
     assert statuses(client)["CLM-1001"] == "decided"
@@ -148,6 +154,9 @@ def test_a_claim_that_fails_twice_does_not_stop_the_run(client, use_model):
     run = latest(client)
     assert run["status"] == "completed"
     assert [todo["state"] for todo in run["todos"]] == ["left_for_handler", "done"]
+    assert run["summary"].startswith(
+        "Claims worked: 2 (1 left for a handler, 1 declined)."
+    )
 
 
 def test_an_agent_that_misses_a_claim_is_sent_back(client, use_model):
@@ -172,7 +181,8 @@ def test_an_agent_that_misses_a_claim_is_sent_back(client, use_model):
     assert len(reminders) == 1
     assert "Still to work: CLM-1001." in reminders[0]
     run = latest(client)
-    assert (run["status"], run["summary"]) == ("completed", "All worked.")
+    assert run["status"] == "completed"
+    assert run["summary"] == "Claims worked: 2 (2 declined).\nAll worked."
     assert len(waiting(client)) == 23
 
 
@@ -187,7 +197,10 @@ def test_an_agent_that_ignores_reminders_ends_incomplete(client, use_model, caps
     assert len(model.prompts["queue"]) == 6
     run = latest(client)
     assert run["status"] == "incomplete"
-    assert run["summary"] == "All worked.\nStill waiting: CLM-1001, CLM-1002."
+    assert run["summary"] == (
+        "Claims worked: 1 (1 declined).\nAll worked.\n"
+        "Still waiting: CLM-1001, CLM-1002."
+    )
     assert capsys.readouterr().out == f"CLM-1005  decline\n{run['summary']}\n"
 
 
@@ -260,6 +273,7 @@ def test_a_queue_agent_that_fails_closes_the_run(client, use_model, capsys):
     run = latest(client)
     assert run["status"] == "incomplete"
     assert run["summary"] == (
+        "Claims worked: 1 (1 declined).\n"
         "The run stopped early. ModelAuthenticationError: Bad key\n"
         "Still waiting: CLM-1002."
     )
@@ -306,7 +320,8 @@ def test_stopping_a_run_stops_after_the_claim_in_hand(
     run = latest(client)
     assert run["status"] == "incomplete"
     assert run["summary"] == (
-        "The run was stopped before it finished.\nStill waiting: CLM-1001, CLM-1002."
+        "Claims worked: 0.\nThe run was stopped before it finished.\n"
+        "Still waiting: CLM-1001, CLM-1002."
     )
     assert capsys.readouterr().out.endswith(f"{run['summary']}\n")
 
@@ -339,8 +354,9 @@ def test_a_finish_whose_answer_is_lost(client, use_model, flaky, capsys):
     flaky.lost = ["finish"]
     cli.main(["--cap", "1"])
     assert flaky.lost == []
-    assert capsys.readouterr().out == "CLM-1001  decline\nAll worked.\n"
-    assert latest(client)["status"] == "completed"
+    run = latest(client)
+    assert run["status"] == "completed"
+    assert capsys.readouterr().out == f"CLM-1001  decline\n{run['summary']}\n"
 
 
 @pytest.mark.parametrize("args", [["--cap", "0"], ["CLM-1001", "--cap", "5"]])

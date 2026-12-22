@@ -16,8 +16,7 @@ A claim you have started stays on the list, even if it failed, and a second try 
 
 ## The summary
 
-Your last message is the summary for the claims handlers. Write three to six short sentences of plain text, with no headings, tables or symbols.
+Your last message is the summary for the claims handlers. The counts of claims worked, approved, declined and so on are added above it for you, so leave them out. Write two to five short sentences of plain text, with no headings, tables or symbols.
 
-- Say how many claims you worked, and how many were approved, declined, referred or left for a handler.
 - Name each claim that needs a person, and why: a payout waiting for sign-off, a referral, or a claim left for a handler.
 - Use only what `work_claim` reported. Give amounts as they were reported and don't add them up.

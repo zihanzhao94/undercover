@@ -1,7 +1,14 @@
 export type Status =
-  "waiting" | "in_progress" | "waiting_for_sign_off" | "decided";
+  | "waiting"
+  | "in_progress"
+  | "waiting_for_sign_off"
+  | "decided"
+  | "left_for_handler";
 export type DecisionKind = "approve" | "decline" | "refer";
-export type StepKind = "tool_call" | "tool_result" | "message";
+export type StepKind =
+  "tool_call" | "tool_result" | "section_read" | "message" | "error";
+export type RunStatus = "running" | "completed" | "incomplete";
+export type TodoState = "to_do" | "in_progress" | "done" | "left_for_handler";
 
 export interface ClaimSummary {
   claim_id: string;
@@ -13,6 +20,7 @@ export interface ClaimSummary {
   status: Status;
   decision: DecisionKind | null;
   payout: number | null;
+  paid: boolean;
 }
 
 export interface Item {
@@ -103,6 +111,30 @@ export interface Step {
   created_at: string;
 }
 
+// What a section_read step holds, as JSON
+export interface Section {
+  document: "wording" | "manual";
+  number: number;
+  title: string;
+  text: string;
+}
+
+export interface Todo {
+  claim_id: string;
+  note: string;
+  state: TodoState;
+}
+
+export interface Run {
+  run_id: number;
+  claim_cap: number | null;
+  status: RunStatus;
+  started_at: string;
+  finished_at: string | null;
+  summary: string | null;
+  todos: Todo[];
+}
+
 export interface Instructions {
   queue: string;
   claim: string;
@@ -141,6 +173,7 @@ const claimPath = (claimId: string) =>
 
 export const api = {
   listClaims: () => request<ClaimSummary[]>("/api/claims"),
+  getLatestRun: () => request<Run | null>("/api/runs/latest"),
   getClaim: (claimId: string) => request<Claim>(claimPath(claimId)),
   listSteps: (claimId: string) =>
     request<Step[]>(`${claimPath(claimId)}/steps`),

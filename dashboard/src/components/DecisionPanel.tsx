@@ -3,6 +3,15 @@ import { money, time } from "../format";
 import { DecisionChip } from "./Chips";
 import { SignOffForm } from "./SignOffForm";
 
+function undecided({ status, thread_id }: Claim): string {
+  if (status === "in_progress") return "The agent is working on this claim.";
+  if (status === "left_for_handler")
+    return "The agent tried this claim twice without reaching a decision, so it needs a handler.";
+  if (thread_id)
+    return "The agent's last try didn't finish, so the claim is back in the queue.";
+  return "The agent hasn't started on this claim.";
+}
+
 export function DecisionPanel({
   claim,
   onSignedOff,
@@ -12,13 +21,7 @@ export function DecisionPanel({
   return (
     <section className="panel" aria-labelledby="decision-title">
       <h2 id="decision-title">Decision</h2>
-      {!decision && (
-        <p className="muted">
-          {claim.status === "in_progress"
-            ? "The agent is working on this claim."
-            : "The agent hasn't started on this claim."}
-        </p>
-      )}
+      {!decision && <p className="muted">{undecided(claim)}</p>}
       {decision && (
         <>
           <div className="decision-line">

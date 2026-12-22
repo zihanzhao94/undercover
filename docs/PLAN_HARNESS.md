@@ -162,13 +162,13 @@ Build the queue agent, its instructions and tools, the check for missed claims a
 
 The panel refreshes every two seconds, like the rest of the page.
 
-- [ ] vitest covers the run panel before a run, during it and after it, with all four item states. An incomplete run shows the reason and missed claims
-- [ ] vitest covers the fifth tile, the "Sections read" list and an `error` step
-- [ ] e2e: the test stands in for the agent through the API. Without a reload the list appears, moves through in progress to done, and shows the summary
-- [ ] e2e: a claim failed twice shows "Left for a handler" on the queue and on its own page
-- [ ] e2e: the instructions page shows both the queue and the claim instructions, with nothing to edit
-- [ ] Browser: the queue and claim pages match `docs/BRAND.md` in light and dark mode, with no console errors
-- [ ] `npm run check` passes
+- [x] vitest covers the run panel before a run, during it and after it, with all four item states. An incomplete run shows the reason and missed claims
+- [x] vitest covers the fifth tile, the "Sections read" list and an `error` step
+- [x] e2e: the test stands in for the agent through the API. Without a reload the list appears, moves through in progress to done, and shows the summary
+- [x] e2e: a claim failed twice shows "Left for a handler" on the queue and on its own page
+- [x] e2e: the instructions page shows both the queue and the claim instructions, with nothing to edit
+- [x] Browser: the queue and claim pages match `docs/BRAND.md` in light and dark mode, with no console errors
+- [x] `npm run check` passes
 
 ## Phase 5: The live run and the documents
 

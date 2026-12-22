@@ -4,6 +4,7 @@ import { defineConfig } from "@playwright/test";
 // database, so they never touch the servers started by `npm run dev`.
 export default defineConfig({
   testDir: "e2e",
+  fullyParallel: true, // each test works on its own claims
   outputDir: "e2e/test-results",
   reporter: "list",
   use: { baseURL: "http://localhost:5174" },

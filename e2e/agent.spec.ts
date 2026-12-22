@@ -92,3 +92,95 @@ test("a handler signs off a payout over the limit", async ({
     page.getByText("Paid $1,350.00, signed off by Dana Whitfield"),
   ).toBeVisible();
 });
+
+test("the queue page follows a run", async ({ page, request }) => {
+  await page.goto("/");
+  const panel = page.getByRole("region", { name: "Agent's run" });
+  await expect(panel.getByText("No runs yet")).toBeVisible();
+
+  const started = await request.post("/api/runs", { data: { claim_cap: 2 } });
+  const { run_id } = (await started.json()) as { run_id: number };
+  await expect(
+    panel.getByText("The agent is planning its work."),
+  ).toBeVisible();
+
+  const saved = await request.put(`/api/runs/${String(run_id)}/todos`, {
+    data: {
+      todos: [
+        { claim_id: "CLM-1012", note: "Waiting longest" },
+        { claim_id: "CLM-1010", note: "Short delay" },
+      ],
+    },
+  });
+  expect(saved.ok()).toBe(true);
+  const first = panel.getByRole("listitem").filter({ hasText: "CLM-1012" });
+  await expect(panel.getByText("0 of 2 done")).toBeVisible();
+  await expect(panel.getByRole("listitem").first()).toContainText("CLM-1012");
+  await expect(first.getByText("To do")).toBeVisible();
+
+  await send(request, "/api/claims/CLM-1012/start", {
+    thread_id: "e2e-3",
+    run_id,
+  });
+  await expect(first.getByText("In progress")).toBeVisible();
+
+  await send(request, "/api/claims/CLM-1012/decision", {
+    decision: "decline",
+    payout: 0,
+    section: "Policy wording, section 9, General exclusions",
+    reason: "The loss is excluded.",
+  });
+  await expect(first.getByText("Done")).toBeVisible();
+  await expect(panel.getByText("1 of 2 done")).toBeVisible();
+
+  await send(request, `/api/runs/${String(run_id)}/finish`, {
+    status: "incomplete",
+    summary: "One claim declined.\nStill waiting: CLM-1010.",
+  });
+  await expect(panel.getByText("Incomplete")).toBeVisible();
+  await expect(panel.getByText("One claim declined.")).toBeVisible();
+});
+
+test("a claim that fails twice is left for a handler", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/claims/CLM-1013");
+  const heading = page.locator(".claim-heading");
+  await expect(heading.getByText("Waiting")).toBeVisible();
+
+  await send(request, "/api/claims/CLM-1013/start", {
+    thread_id: "e2e-4",
+    run_id: null,
+  });
+  await send(request, "/api/claims/CLM-1013/steps", {
+    kind: "section_read",
+    content: JSON.stringify({
+      document: "manual",
+      number: 9,
+      title: "Repeat claims",
+      text: "Check the customer's claim history.",
+    }),
+    request_id: "e2e-4-1",
+  });
+  await send(request, "/api/claims/CLM-1013/failure", { reason: "Timed out" });
+  await expect(page.getByText(/back in the queue/)).toBeVisible();
+  const section = page.getByText("Claims manual, section 9: Repeat claims");
+  await section.first().click();
+  await expect(
+    page.getByText("Check the customer's claim history."),
+  ).toBeVisible();
+
+  await send(request, "/api/claims/CLM-1013/start", {
+    thread_id: "e2e-5",
+    run_id: null,
+  });
+  await send(request, "/api/claims/CLM-1013/failure", { reason: "It broke" });
+  await expect(heading.getByText("Left for a handler")).toBeVisible();
+  await expect(page.getByText("Failed Timed out")).toBeVisible();
+  await expect(page.getByText("Failed It broke")).toBeVisible();
+
+  await page.goto("/");
+  const row = page.getByRole("row").filter({ hasText: "CLM-1013" });
+  await expect(row.getByText("Left for a handler")).toBeVisible();
+});

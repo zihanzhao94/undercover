@@ -1,4 +1,10 @@
-import type { DecisionKind, Status } from "./api";
+import type {
+  DecisionKind,
+  RunStatus,
+  Section,
+  Status,
+  TodoState,
+} from "./api";
 
 const dollars = new Intl.NumberFormat("en-US", {
   style: "currency",
@@ -40,7 +46,30 @@ export const statusLabels: Record<Status, string> = {
   in_progress: "In progress",
   waiting_for_sign_off: "Waiting for sign-off",
   decided: "Decided",
+  left_for_handler: "Left for a handler",
 };
+
+export const todoLabels: Record<TodoState, string> = {
+  to_do: "To do",
+  in_progress: "In progress",
+  done: "Done",
+  left_for_handler: "Left for a handler",
+};
+
+export const runLabels: Record<RunStatus, string> = {
+  running: "Running",
+  completed: "Completed",
+  incomplete: "Incomplete",
+};
+
+const documentNames: Record<Section["document"], string> = {
+  wording: "Policy wording",
+  manual: "Claims manual",
+};
+
+export function sectionName(section: Section): string {
+  return `${documentNames[section.document]}, section ${String(section.number)}: ${section.title}`;
+}
 
 export const decisionLabels: Record<DecisionKind, string> = {
   approve: "Approved",

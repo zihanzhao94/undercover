@@ -68,6 +68,7 @@ export const summary: ClaimSummary = {
   status: "waiting",
   decision: null,
   payout: null,
+  paid: false,
 };
 
 export const policy: Policy = {

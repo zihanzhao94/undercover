@@ -161,6 +161,67 @@ it("shows each kind of step, with results folded", async () => {
   expect(screen.getByText("Approved and paid.")).toBeDefined();
 });
 
+function sectionRead(step_id: number, number: number, title: string): Step {
+  return {
+    step_id,
+    thread_id: "t-1",
+    kind: "section_read",
+    content: JSON.stringify({
+      document: "manual",
+      number,
+      title,
+      text: `**Note.** The text of ${title}.`,
+    }),
+    created_at: decidedAt,
+  };
+}
+
+it("lists each section the agent read once, with its text folded", async () => {
+  showClaim(approved, [
+    sectionRead(1, 9, "Repeat claims"),
+    sectionRead(2, 7, "Interpretation notes"),
+    sectionRead(3, 9, "Repeat claims"),
+  ]);
+  const heading = await screen.findByRole("heading", { name: "Sections read" });
+  const panel = heading.closest("section");
+  const sections = [...(panel?.querySelectorAll("details") ?? [])];
+  expect(sections.map((s) => s.querySelector("summary")?.textContent)).toEqual([
+    "Claims manual, section 9: Repeat claims",
+    "Claims manual, section 7: Interpretation notes",
+  ]);
+  expect(sections[0].open).toBe(false);
+  expect(sections[0].querySelector("p")?.textContent).toBe(
+    "Note. The text of Repeat claims.",
+  );
+  expect(sections[0].querySelector("strong")?.textContent).toBe("Note.");
+  const read = screen
+    .getAllByRole("listitem")
+    .map((item) => item.textContent)
+    .filter((text) => text.includes("Read Claims manual, section 9"));
+  expect(read).toHaveLength(2);
+});
+
+it("shows why a try failed, and that the claim is waiting for another", async () => {
+  const failure: Step = { ...steps[2], kind: "error", content: "Timed out" };
+  showClaim({ ...claim, thread_id: "t-1" }, [failure]);
+  const panel = await decisionPanel();
+  expect(
+    panel.getByText(
+      "The agent's last try didn't finish, so the claim is back in the queue.",
+    ),
+  ).toBeDefined();
+  const step = (await screen.findByText(/Timed out/)).closest("li");
+  expect(step?.textContent).toContain("Failed Timed out");
+  expect(screen.queryByRole("heading", { name: "Sections read" })).toBeNull();
+});
+
+it("says when a claim is left for a handler", async () => {
+  showClaim({ ...claim, status: "left_for_handler", thread_id: "t-2" });
+  const panel = await decisionPanel();
+  expect(panel.getByText(/so it needs a handler/)).toBeDefined();
+  expect(screen.getByText("Left for a handler")).toBeDefined();
+});
+
 it("shows new steps and the decision as the agent works", async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   const { routes } = showClaim({

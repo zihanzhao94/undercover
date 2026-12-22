@@ -1,15 +1,13 @@
-import { useCallback } from "react";
-import { api, type Step } from "../api";
-import { time } from "../format";
-import { REFRESH_MS, useLoad } from "../useLoad";
+import type { Section, Step } from "../api";
+import { sectionName, time } from "../format";
 import { Message } from "./Message";
 
 const SUMMARY_LENGTH = 90;
 
-export function StepList({ claimId }: Readonly<{ claimId: string }>) {
-  const load = useCallback(() => api.listSteps(claimId), [claimId]);
-  const { data: steps, error } = useLoad(load, REFRESH_MS);
-
+export function StepList({
+  steps,
+  error,
+}: Readonly<{ steps?: Step[]; error?: Error }>) {
   return (
     <section className="panel" aria-labelledby="steps-title">
       <h2 id="steps-title">Agent at work</h2>
@@ -58,9 +56,19 @@ function StepBody({ step }: Readonly<{ step: Step }>) {
       </details>
     );
   }
+  if (step.kind === "section_read")
+    return (
+      <p>
+        <span className="step-label">Read</span>{" "}
+        {sectionName(JSON.parse(step.content) as Section)}
+      </p>
+    );
   return (
     <p>
-      <span className="step-label">Agent</span> {step.content}
+      <span className="step-label">
+        {step.kind === "error" ? "Failed" : "Agent"}
+      </span>{" "}
+      {step.content}
     </p>
   );
 }

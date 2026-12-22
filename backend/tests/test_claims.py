@@ -76,6 +76,7 @@ def test_get_section(client):
 
 def test_get_instructions(client):
     instructions = client.get("/api/instructions").json()
+    assert instructions["queue"].startswith("# Running the queue")
     assert instructions["claim"].startswith("# Working a claim")
 
 

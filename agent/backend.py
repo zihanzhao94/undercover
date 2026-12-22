@@ -112,3 +112,14 @@ def pay_claim(claim_id: str, amount: float) -> Any:
     return call_backend(
         "POST", f"/api/claims/{claim_id}/payment", {"amount": amount}, saved
     )
+
+
+def finish_run(run_id: int, status: str, summary: str) -> Any:
+    """Finish a run with its summary, and return the run."""
+
+    def saved() -> Any:
+        run = call_backend("GET", "/api/runs/latest")
+        return run if run["run_id"] == run_id and run["finished_at"] else None
+
+    body = {"status": status, "summary": summary}
+    return call_backend("POST", f"/api/runs/{run_id}/finish", body, saved)

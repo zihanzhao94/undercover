@@ -146,11 +146,3 @@ def work_one(claim_id: str) -> None:
     except KeyboardInterrupt:
         call_backend("POST", "/api/recovery")
         raise
-
-
-def work_queue() -> None:
-    """Work every waiting claim in queue order, printing how each one went."""
-    recover()
-    for claim in call_backend("GET", "/api/claims"):
-        if claim["status"] == "waiting":
-            print(run(claim["claim_id"], str(uuid.uuid4())), flush=True)

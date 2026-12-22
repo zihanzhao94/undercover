@@ -12,13 +12,18 @@ export function InstructionsPage() {
         What the agent is told before it starts. It looks up the policy wording
         and the claims manual as it works. This page is read only.
       </p>
-      <section className="panel">
-        {data ? (
-          <pre className="instructions">{data.claim}</pre>
-        ) : (
-          <Message error={error} />
-        )}
-      </section>
+      {data ? (
+        <div className="column">
+          <section className="panel" aria-label="Running the queue">
+            <pre className="instructions">{data.queue}</pre>
+          </section>
+          <section className="panel" aria-label="Working a claim">
+            <pre className="instructions">{data.claim}</pre>
+          </section>
+        </div>
+      ) : (
+        <Message error={error} />
+      )}
     </>
   );
 }

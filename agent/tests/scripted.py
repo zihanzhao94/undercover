@@ -33,7 +33,9 @@ class ScriptedModel(BaseChatModel):
         reply = next(self.scripts[key], AssertionError(f"No reply left for {key}"))
         if isinstance(reply, Exception):
             raise reply
-        return ChatResult(generations=[ChatGeneration(message=reply)])
+        # A copy, because a script can use a message twice and each needs its own id
+        message = reply.model_copy(deep=True)
+        return ChatResult(generations=[ChatGeneration(message=message)])
 
 
 def scripted(**scripts: Iterable[Any]) -> ScriptedModel:

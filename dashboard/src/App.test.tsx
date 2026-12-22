@@ -106,9 +106,15 @@ it("shows other errors loading a claim", async () => {
 });
 
 it("shows the agent's instructions read only", async () => {
-  stubApi({ "GET /api/instructions": { claim: "# Working a claim" } });
+  stubApi({
+    "GET /api/instructions": {
+      queue: "# Running the queue",
+      claim: "# Working a claim",
+    },
+  });
   renderAt("/instructions");
-  expect(await screen.findByText("# Working a claim")).toBeDefined();
+  expect(await screen.findByText("# Running the queue")).toBeDefined();
+  expect(screen.getByText("# Working a claim")).toBeDefined();
   expect(screen.queryByRole("textbox")).toBeNull();
   expect(screen.queryByRole("button")).toBeNull();
 });

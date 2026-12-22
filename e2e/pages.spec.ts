@@ -25,6 +25,8 @@ test("the header opens the instructions", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Instructions" }).click();
   await expect(page).toHaveURL("/instructions");
-  await expect(page.getByText(/You are the UnderCover Agent/)).toBeVisible();
+  await expect(page.getByText(/# Running the queue/)).toBeVisible();
   await expect(page.getByText(/# Working a claim/)).toBeVisible();
+  await expect(page.getByRole("textbox")).toHaveCount(0);
+  await expect(page.getByRole("button")).toHaveCount(0);
 });

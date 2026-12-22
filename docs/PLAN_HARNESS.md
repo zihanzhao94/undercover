@@ -141,18 +141,18 @@ Give the claim agent the section tools, new instructions, the new default model,
 
 Build the queue agent, its instructions and tools, the check for missed claims and the commands. It replaces the pilot's `work_queue` loop. Show the queue instructions on the instructions page.
 
-- [ ] Stub: with no cap, a run works every waiting claim in the order the agent chose, not id order
-- [ ] Stub: `--cap 2` works two claims and leaves 23 waiting, even when the agent asks for a third
-- [ ] Stub: with `--cap 2`, A fails and returns to `waiting`, then B succeeds. The agent sees both saved items, cannot replace A with C or start C, and completes A on retry. C stays waiting
-- [ ] Stub: a claim that fails twice is `left_for_handler`, and the run goes on to the next claim
-- [ ] Stub: with `--cap 2` and only one item planned, the final check sends the agent back to work a second claim. The run ends `completed` with 23 still waiting
-- [ ] Stub: after three ignored reminders the run ends `incomplete` and the summary names the missed claims within the cap
-- [ ] Stub: the queue agent's messages never contain a claim's story
-- [ ] Stub: two `work_claim` calls in one message run one after the other
-- [ ] Stub: when the queue agent fails, the run is closed with the reason and no claim is `in_progress`
-- [ ] Stub: with nothing waiting, the command says so and no model is called
-- [ ] The stored summary matches the printed summary for both completed and incomplete runs
-- [ ] `npm run check` passes
+- [x] Stub: with no cap, a run works every waiting claim in the order the agent chose, not id order
+- [x] Stub: `--cap 2` works two claims and leaves 23 waiting, even when the agent asks for a third
+- [x] Stub: with `--cap 2`, A fails and returns to `waiting`, then B succeeds. The agent sees both saved items, cannot replace A with C or start C, and completes A on retry. C stays waiting
+- [x] Stub: a claim that fails twice is `left_for_handler`, and the run goes on to the next claim
+- [x] Stub: with `--cap 2` and only one item planned, the final check sends the agent back to work a second claim. The run ends `completed` with 23 still waiting
+- [x] Stub: after three ignored reminders the run ends `incomplete` and the summary names the missed claims within the cap
+- [x] Stub: the queue agent's messages never contain a claim's story
+- [x] Stub: two `work_claim` calls in one message run one after the other
+- [x] Stub: when the queue agent fails, the run is closed with the reason and no claim is `in_progress`
+- [x] Stub: with nothing waiting, the command says so and no model is called
+- [x] The stored summary matches the printed summary for both completed and incomplete runs
+- [x] `npm run check` passes
 
 ## Phase 4: The dashboard
 

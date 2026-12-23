@@ -2,7 +2,7 @@ import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, expect, it, vi } from "vitest";
 import { App } from "./App";
-import type { Run } from "./api";
+import type { ClaimSummary, Run } from "./api";
 import { Refusal, stubApi, summary } from "./testing";
 
 afterEach(() => {
@@ -26,9 +26,27 @@ const running: Run = {
   ],
 };
 
+const claims: ClaimSummary[] = [
+  { ...summary, claim_id: "CLM-1001" },
+  { ...summary, status: "left_for_handler" },
+  { ...summary, claim_id: "CLM-1003", status: "decided", decision: "decline" },
+  {
+    ...summary,
+    claim_id: "CLM-1004",
+    customer_name: "Maya Patel",
+    claim_type: "trip_delay",
+    summary: "Flight home canceled",
+    amount_claimed: 500,
+    status: "decided",
+    decision: "approve",
+    payout: 420,
+    paid: true,
+  },
+];
+
 async function showQueue(run: unknown) {
   const routes: Record<string, unknown> = {
-    "GET /api/claims": [summary],
+    "GET /api/claims": claims,
     "GET /api/runs/latest": run,
   };
   stubApi(routes);
@@ -59,14 +77,34 @@ it("shows the list in the agent's order, with the state of each claim", async ()
   expect(panel.getByText("Running")).toBeDefined();
   expect(panel.getByText("1 of 4 done")).toBeDefined();
   expect(panel.getByText(/for at most 5 claims/)).toBeDefined();
-  expect(panel.getAllByRole("listitem").map((i) => i.textContent)).toEqual([
-    "1CLM-1004Waiting longestDone",
-    "2CLM-1002Lost suitcaseLeft for a handler",
-    "3CLM-1003MedicalIn progress",
-    "4CLM-1001Short delayTo do",
-  ]);
+  const rows = panel.getAllByRole("listitem");
+  const expected = [
+    ["CLM-1004", "Waiting longest", "Done"],
+    ["CLM-1002", "Lost suitcase", "Left for a handler"],
+    ["CLM-1003", "Medical", "In progress"],
+    ["CLM-1001", "Short delay", "To do"],
+  ];
+  expect(rows).toHaveLength(expected.length);
+  expected.forEach((texts, index) => {
+    for (const text of texts)
+      expect(within(rows[index]).getByText(text)).toBeDefined();
+  });
   const link = panel.getByRole("link", { name: "CLM-1004" });
   expect(link.getAttribute("href")).toBe("/claims/CLM-1004");
+});
+
+it("shows who each claim is from, what it's for and how it was decided", async () => {
+  const { panel } = await showQueue(running);
+  const [approved, , declined, waiting] = await panel.findAllByRole("listitem");
+  expect(approved.textContent).toBe(
+    "1CLM-1004Maya Patel, Trip delayFlight home canceledWaiting longest" +
+      "Claimed $500.00Approved $420.00Done",
+  );
+  expect(within(declined).getByText("Declined")).toBeDefined();
+  expect(waiting.textContent).toBe(
+    "4CLM-1001Tom Becker, BaggageSuitcase lost on a connecting flight" +
+      "Short delayClaimed $1,150.00To do",
+  );
 });
 
 it("follows a run from its plan to its summary", async () => {

@@ -1,16 +1,16 @@
 import { Link } from "react-router";
-import { api, type Run } from "../api";
-import { time } from "../format";
+import { api, type ClaimSummary, type Run, type Todo } from "../api";
+import { label, money, time } from "../format";
 import { REFRESH_MS, useLoad } from "../useLoad";
-import { RunChip, TodoChip } from "./Chips";
+import { DecisionChip, RunChip, TodoChip } from "./Chips";
 import { Message } from "./Message";
 
-export function RunPanel() {
+export function RunPanel({ claims }: Readonly<{ claims: ClaimSummary[] }>) {
   const { data: run, error } = useLoad(api.getLatestRun, REFRESH_MS);
 
   return (
     <section className="panel run" aria-label="Agent's run">
-      {run && <RunDetails run={run} />}
+      {run && <RunDetails run={run} claims={claims} />}
       {run === null && (
         <p className="muted">
           No runs yet. The agent's to-do list appears here when it runs the
@@ -22,7 +22,10 @@ export function RunPanel() {
   );
 }
 
-function RunDetails({ run }: Readonly<{ run: Run }>) {
+function RunDetails({
+  run,
+  claims,
+}: Readonly<{ run: Run; claims: ClaimSummary[] }>) {
   const { claim_cap: cap, todos } = run;
   const done = todos.filter((todo) => todo.state === "done").length;
 
@@ -46,17 +49,49 @@ function RunDetails({ run }: Readonly<{ run: Run }>) {
       )}
       <ol className="todos">
         {todos.map((todo, index) => (
-          <li className="todo" key={todo.claim_id}>
-            <span className="small muted">{index + 1}</span>
-            <Link className="mono" to={`/claims/${todo.claim_id}`}>
-              {todo.claim_id}
-            </Link>
-            <span className="small">{todo.note}</span>
-            <TodoChip state={todo.state} />
-          </li>
+          <TodoRow
+            key={todo.claim_id}
+            position={index + 1}
+            todo={todo}
+            claim={claims.find((claim) => claim.claim_id === todo.claim_id)}
+          />
         ))}
       </ol>
       {run.summary && <p className="run-summary">{run.summary}</p>}
     </>
+  );
+}
+
+function TodoRow({
+  position,
+  todo,
+  claim,
+}: Readonly<{ position: number; todo: Todo; claim?: ClaimSummary }>) {
+  return (
+    <li className="todo">
+      <span className="small muted">{position}</span>
+      <Link className="mono" to={`/claims/${todo.claim_id}`}>
+        {todo.claim_id}
+      </Link>
+      <div className="todo-about">
+        {claim && (
+          <>
+            {claim.customer_name}, {label(claim.claim_type)}
+            <div className="small muted">{claim.summary}</div>
+          </>
+        )}
+      </div>
+      <span className="todo-note small muted">{todo.note}</span>
+      <span className="todo-claimed small">
+        {claim && `Claimed ${money(claim.amount_claimed)}`}
+      </span>
+      <span className="todo-result small">
+        {claim?.decision && <DecisionChip decision={claim.decision} />}
+        {claim?.decision === "approve" &&
+          claim.payout !== null &&
+          ` ${money(claim.payout)}`}
+      </span>
+      <TodoChip state={todo.state} />
+    </li>
   );
 }

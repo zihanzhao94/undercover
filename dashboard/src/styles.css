@@ -248,18 +248,28 @@ p {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
-  gap: 8px;
+  grid-template-columns:
+    1.2em auto minmax(0, 2fr) minmax(0, 1fr)
+    auto auto auto;
+  gap: 8px 14px;
 }
 
 .todo {
   display: grid;
-  grid-template-columns: 1.6em auto minmax(0, 1fr) auto;
-  gap: 10px;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: baseline;
   background: var(--inset);
   border-radius: 10px;
   padding: 8px 12px;
+}
+
+.todo > .chip {
+  justify-self: end;
+}
+
+.todo-claimed {
+  text-align: right;
 }
 
 .run-summary {
@@ -268,9 +278,26 @@ p {
   white-space: pre-line;
 }
 
-@media (max-width: 480px) {
-  .todos {
-    grid-template-columns: minmax(0, 1fr);
+@media (max-width: 960px) {
+  .todo {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+  }
+
+  .todo > .chip {
+    margin-left: auto;
+  }
+
+  .todo-about,
+  .todo-note {
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .todo-claimed,
+  .todo-result {
+    order: 1;
   }
 }
 

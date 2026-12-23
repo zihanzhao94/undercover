@@ -36,7 +36,7 @@ export function QueuePage() {
           );
         })}
       </section>
-      <RunPanel />
+      <RunPanel claims={claims} />
       <section className="panel table-scroll">
         <table className="table">
           <thead>

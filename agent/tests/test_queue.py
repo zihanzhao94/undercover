@@ -5,7 +5,7 @@ from langchain_core.exceptions import ModelAuthenticationError
 from langchain_core.messages import AIMessage, HumanMessage
 
 from agent import __main__ as cli
-from agent import main
+from agent import work as agent_work
 from agent.tests.scripted import approval, call, calls, decision, scripted
 
 DONE = [AIMessage(content="Done.")]
@@ -22,8 +22,8 @@ def work(claim_id):
     return call("work_claim", claim_id=claim_id)
 
 
-def declined(claim_id):
-    return [decision(claim_id, "decline"), *DONE]
+def declined():
+    return [decision("decline"), *DONE]
 
 
 def statuses(client):
@@ -50,7 +50,7 @@ def test_a_run_works_every_claim_in_the_order_the_agent_chose(
     use_model(
         scripted(
             queue=[call("list_claims"), plan(*order), *map(work, order), SUMMARY],
-            **{claim_id.replace("-", "_"): declined(claim_id) for claim_id in order},
+            **{claim_id.replace("-", "_"): declined() for claim_id in order},
         )
     )
     cli.main([])
@@ -76,8 +76,8 @@ def test_a_cap_leaves_the_rest_waiting(client, use_model):
                 work("CLM-1003"),
                 SUMMARY,
             ],
-            CLM_1004=declined("CLM-1004"),
-            CLM_1002=approval("CLM-1002", 1350.0),
+            CLM_1004=declined(),
+            CLM_1002=approval(1350.0),
         )
     )
     cli.main(["--cap", "2"])
@@ -87,7 +87,7 @@ def test_a_cap_leaves_the_rest_waiting(client, use_model):
     assert told[3] == "CLM-1002  approve  $1,350.00, waiting for sign-off"
     assert told[4].startswith(too_long)
     assert told[5] == (
-        "CLM-1003  not worked: 409: Claim CLM-1003 is not on the to-do list"
+        "Refused with status 409: Claim CLM-1003 is not on the to-do list"
     )
     assert len(waiting(client)) == 23
     run = latest(client)
@@ -111,8 +111,8 @@ def test_a_failed_claim_keeps_its_place_and_is_tried_again(client, use_model, ca
                 work("CLM-1001"),
                 SUMMARY,
             ],
-            CLM_1001=DONE + approval("CLM-1001", 420.0),
-            CLM_1002=declined("CLM-1002"),
+            CLM_1001=DONE + approval(420.0),
+            CLM_1002=declined(),
         )
     )
     cli.main(["--cap", "2"])
@@ -145,7 +145,7 @@ def test_a_claim_that_fails_twice_does_not_stop_the_run(client, use_model):
                 SUMMARY,
             ],
             CLM_1001=DONE * 2,
-            CLM_1002=declined("CLM-1002"),
+            CLM_1002=declined(),
         )
     )
     cli.main(["--cap", "2"])
@@ -170,8 +170,8 @@ def test_an_agent_that_misses_a_claim_is_sent_back(client, use_model):
                 work("CLM-1001"),
                 SUMMARY,
             ],
-            CLM_1005=declined("CLM-1005"),
-            CLM_1001=declined("CLM-1001"),
+            CLM_1005=declined(),
+            CLM_1001=declined(),
         )
     )
     cli.main(["--cap", "2"])
@@ -190,7 +190,7 @@ def test_an_agent_that_ignores_reminders_ends_incomplete(client, use_model, caps
     model = use_model(
         scripted(
             queue=[plan("CLM-1005"), work("CLM-1005"), *[SUMMARY] * 4],
-            CLM_1005=declined("CLM-1005"),
+            CLM_1005=declined(),
         )
     )
     cli.main(["--cap", "3"])
@@ -214,7 +214,7 @@ def test_the_queue_agent_never_sees_a_story(client, use_model):
                 call("list_claims"),
                 SUMMARY,
             ],
-            CLM_1001=approval("CLM-1001", 420.0),
+            CLM_1001=approval(420.0),
         )
     )
     cli.main(["--cap", "1"])
@@ -239,23 +239,21 @@ def test_claims_asked_for_together_are_worked_in_turn(client, use_model, monkeyp
                 ),
                 SUMMARY,
             ],
-            CLM_1001=declined("CLM-1001"),
-            CLM_1002=declined("CLM-1002"),
+            CLM_1001=declined(),
+            CLM_1002=declined(),
         )
     )
     events = []
-    real_work = main.work
+    run_claim_agent = agent_work.run_claim_agent
 
-    def watched_work(claim_id, thread_id):
-        events.append(claim_id)
-        real_work(claim_id, thread_id)
-        events.append(claim_id)
+    def watched(context):
+        events.append(context.claim_id)
+        run_claim_agent(context)
+        events.append(context.claim_id)
 
-    monkeypatch.setattr(main, "work", watched_work)
+    monkeypatch.setattr(agent_work, "run_claim_agent", watched)
     cli.main(["--cap", "2"])
-    assert events[0] == events[1]
-    assert events[2] == events[3]
-    assert sorted(events) == ["CLM-1001", "CLM-1001", "CLM-1002", "CLM-1002"]
+    assert events == ["CLM-1001", "CLM-1001", "CLM-1002", "CLM-1002"]
 
 
 def test_a_queue_agent_that_fails_closes_the_run(client, use_model, capsys):
@@ -266,7 +264,7 @@ def test_a_queue_agent_that_fails_closes_the_run(client, use_model, capsys):
                 work("CLM-1001"),
                 ModelAuthenticationError("Bad key"),
             ],
-            CLM_1001=declined("CLM-1001"),
+            CLM_1001=declined(),
         )
     )
     cli.main(["--cap", "2"])
@@ -304,18 +302,18 @@ def test_stopping_a_run_stops_after_the_claim_in_hand(
     )
     worked = []
 
-    def interrupted_work(claim_id, thread_id):
-        worked.append(claim_id)
+    def interrupted(context):
+        worked.append(context.claim_id)
         press_ctrl_c = signal.getsignal(signal.SIGINT)
         assert callable(press_ctrl_c)
         press_ctrl_c(signal.SIGINT, None)
 
-    monkeypatch.setattr(main, "work", interrupted_work)
+    monkeypatch.setattr(agent_work, "run_claim_agent", interrupted)
     before = signal.getsignal(signal.SIGINT)
     with pytest.raises(KeyboardInterrupt):
         cli.main(["--cap", "2"])
     assert signal.getsignal(signal.SIGINT) is before
-    assert len(worked) == 1
+    assert worked == ["CLM-1001"]
     assert len(waiting(client)) == 25
     run = latest(client)
     assert run["status"] == "incomplete"
@@ -348,7 +346,7 @@ def test_a_finish_whose_answer_is_lost(client, use_model, flaky, capsys):
     use_model(
         scripted(
             queue=[plan("CLM-1001"), work("CLM-1001"), SUMMARY],
-            CLM_1001=declined("CLM-1001"),
+            CLM_1001=declined(),
         )
     )
     flaky.lost = ["finish"]

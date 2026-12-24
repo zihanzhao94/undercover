@@ -57,20 +57,77 @@ def test_the_list_keeps_its_order_and_follows_the_claims(client):
     ]
 
 
+def missed(client, run_id):
+    return client.get(f"/api/runs/{run_id}/missed")
+
+
+def work_all_ways(client, run_id):
+    """End four claims on a run's list in four ways, and leave a fifth failed once."""
+    save_todos(
+        client, run_id, "CLM-1004", "CLM-1002", "CLM-1003", "CLM-1001", "CLM-1005"
+    )
+    start(client, "CLM-1004", run_id)
+    decide(client, "CLM-1004", "decline", 0)
+    start(client, "CLM-1002", run_id)
+    decide(client, "CLM-1002", "approve", 1350.0)
+    for _ in range(2):
+        start(client, "CLM-1003", run_id)
+        fail(client, "CLM-1003")
+    start(client, "CLM-1001", run_id)
+    decide(client, "CLM-1001", "approve", 420.0)
+    pay(client, "CLM-1001", 420.0)
+    start(client, "CLM-1005", run_id)
+    fail(client, "CLM-1005")
+
+
 def test_finishing_a_run(client):
     run_id = start_run(client, 5)
     assert latest(client)["status"] == "running"
     assert latest(client)["finished_at"] is None
+    work_all_ways(client, run_id)
+    start(client, "CLM-1005", run_id)
+    decide(client, "CLM-1005", "refer", 0)
+    assert missed(client, run_id).json() == []
+
     run = finish(client, run_id).json()
     assert run == latest(client)
-    assert (run["claim_cap"], run["status"], run["summary"]) == (
-        5,
-        "completed",
-        "All done.",
+    assert (run["claim_cap"], run["status"]) == (5, "completed")
+    assert run["summary"] == (
+        "Claims worked: 5 (1 approved and paid, 1 approved and waiting for sign-off,"
+        " 1 left for a handler, 1 declined, 1 referred).\nAll done."
     )
+    assert missed(client, run_id).status_code == 409
     assert finish(client, run_id).status_code == 409
     assert save_todos(client, run_id, "CLM-1001").status_code == 409
     assert save_todos(client, 99, "CLM-1001").status_code == 404
+
+
+def test_a_run_that_missed_claims_is_never_completed(client):
+    run_id = start_run(client, 7)
+    work_all_ways(client, run_id)
+    assert missed(client, run_id).json() == ["CLM-1005", "CLM-1006", "CLM-1007"]
+    run = finish(client, run_id, "completed").json()
+    assert run["status"] == "incomplete"
+    assert run["summary"].endswith(
+        "All done.\nStill waiting: CLM-1005, CLM-1006, CLM-1007."
+    )
+
+
+def test_a_run_with_no_cap_misses_every_claim_still_waiting(client):
+    run_id = start_run(client)
+    work_all_ways(client, run_id)
+    assert len(missed(client, run_id).json()) == 21
+    assert missed(client, 99).status_code == 404
+
+
+def test_a_run_that_stopped_early_stays_incomplete(client):
+    run_id = start_run(client, 1)
+    save_todos(client, run_id, "CLM-1001")
+    start(client, "CLM-1001", run_id)
+    decide(client, "CLM-1001", "decline", 0)
+    run = finish(client, run_id, "incomplete", "It broke.").json()
+    assert run["status"] == "incomplete"
+    assert run["summary"] == "Claims worked: 1 (1 declined).\nIt broke."
 
 
 def test_the_cap_must_be_at_least_one(client):

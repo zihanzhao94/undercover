@@ -62,11 +62,10 @@ def calls(*tools: tuple[str, dict[str, Any]], text: str = "") -> AIMessage:
     )
 
 
-def decision(claim_id: str, kind: str, payout: float = 0) -> AIMessage:
+def decision(kind: str, payout: float = 0) -> AIMessage:
     """Build a message that records a decision."""
     return call(
         "record_decision",
-        claim_id=claim_id,
         decision=kind,
         payout=payout,
         section="Policy wording, section 3, Trip Delay",
@@ -74,11 +73,11 @@ def decision(claim_id: str, kind: str, payout: float = 0) -> AIMessage:
     )
 
 
-def approval(claim_id: str, payout: float) -> list[AIMessage]:
+def approval(payout: float) -> list[AIMessage]:
     """Build a script that approves a claim and pays it."""
     return [
-        call("get_claim", claim_id=claim_id),
-        decision(claim_id, "approve", payout),
-        call("pay_claim", claim_id=claim_id, amount=payout),
+        call("get_claim"),
+        decision("approve", payout),
+        call("pay_claim", amount=payout),
         AIMessage(content="Approved."),
     ]

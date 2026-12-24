@@ -1,78 +1,127 @@
-"""The claim agent's tools, each named after the backend operation it calls."""
+"""The tools of both agents, and the context each agent's tools read."""
 
 import json
 from collections.abc import Callable
-from typing import Any, Literal
+from dataclasses import dataclass
+from typing import Any, Literal, TypedDict
 
-from langchain_core.tools import tool
+from langchain.tools import BaseTool, ToolRuntime, tool
 
-from agent import backend
-from agent.backend import BackendError, call_backend
+from agent import api
 
 
-def reply(request: Callable[[], Any]) -> str:
-    """Give the model the backend's answer, or its reason for refusing."""
-    try:
-        return json.dumps(request(), ensure_ascii=False, separators=(",", ":"))
-    except BackendError as refusal:
-        return f"Refused with status {refusal}"
+@dataclass
+class ClaimContext:
+    """The claim that a claim agent works, so that it can't reach any other."""
+
+    claim_id: str
+    policy_id: str
+    customer_id: str
+
+
+@dataclass
+class RunContext:
+    """The run that the queue agent leads, and how it has a claim worked."""
+
+    run_id: int
+    work: Callable[[str], str]
+
+
+class TodoItem(TypedDict):
+    """A claim to work, with a few words on why it has its place in the list."""
+
+    claim_id: str
+    note: str
+
+
+def to_json(answer: Any) -> str:
+    """Write the backend's answer as text, since LangChain sends an empty list blank."""
+    return json.dumps(answer, ensure_ascii=False, separators=(",", ":"))
+
+
+def show_run(run: Any) -> str:
+    """Describe a run's cap and its to-do list, one line for each claim."""
+    cap = f"a cap of {run['claim_cap']} claims" if run["claim_cap"] else "no cap"
+    todos = [f"{t['claim_id']}  {t['state']}  {t['note']}" for t in run["todos"]]
+    heading = f"To-do list for this run, which has {cap}:"
+    return "\n".join([heading, *(todos or ["Nothing on it yet"])])
 
 
 @tool
-def get_claim(claim_id: str) -> str:
-    """Get one claim in full: the story, the items claimed and the documents."""
-    return reply(lambda: backend.get_claim(claim_id))
+def get_claim(runtime: ToolRuntime[ClaimContext]) -> str:
+    """Get your claim in full: the story, the items claimed and the documents."""
+    return to_json(api.get_claim(runtime.context.claim_id))
 
 
 @tool
-def get_policy(policy_id: str) -> str:
-    """Get a policy: the plan, add-ons, purchase date, trip and travelers."""
-    return reply(lambda: call_backend("GET", f"/api/policies/{policy_id}"))
+def get_policy(runtime: ToolRuntime[ClaimContext]) -> str:
+    """Get the claim's policy: the plan, add-ons, purchase date, trip and travelers."""
+    return to_json(api.get_policy(runtime.context.policy_id))
 
 
 @tool
-def get_claim_history(customer_id: str) -> str:
-    """Get a customer's earlier claims, with the outcome and the amount paid."""
-    return reply(lambda: call_backend("GET", f"/api/customers/{customer_id}/claims"))
+def get_claim_history(runtime: ToolRuntime[ClaimContext]) -> str:
+    """Get the customer's earlier claims, with the outcome and the amount paid."""
+    return to_json(api.get_claim_history(runtime.context.customer_id))
 
 
 @tool
 def list_sections() -> str:
     """List the sections of the policy wording and the claims manual, with topics."""
-    return reply(lambda: call_backend("GET", "/api/sections"))
+    return to_json(api.list_sections())
 
 
 @tool
 def get_section(document: Literal["wording", "manual"], number: int) -> str:
     """Get one section of the policy wording or the claims manual in full."""
-    return reply(lambda: call_backend("GET", f"/api/sections/{document}/{number}"))
+    return to_json(api.get_section(document, number))
 
 
 @tool
 def record_decision(
-    claim_id: str,
     decision: Literal["approve", "decline", "refer"],
     payout: float,
     section: str,
     reason: str,
+    runtime: ToolRuntime[ClaimContext],
 ) -> str:
-    """Record the decision on a claim; an approval over the limit waits for sign-off."""
-    body = {
-        "decision": decision,
-        "payout": round(payout, 2),
-        "section": section,
-        "reason": reason,
-    }
-    return reply(lambda: backend.record_decision(claim_id, body))
+    """Record your decision; an approval over the limit waits for sign-off."""
+    claim_id = runtime.context.claim_id
+    return to_json(api.record_decision(claim_id, decision, payout, section, reason))
 
 
 @tool
-def pay_claim(claim_id: str, amount: float) -> str:
-    """Pay an approved claim its payout, unless it needs a handler's sign-off."""
-    return reply(lambda: backend.pay_claim(claim_id, round(amount, 2)))
+def pay_claim(amount: float, runtime: ToolRuntime[ClaimContext]) -> str:
+    """Pay your approved claim its payout, unless it needs a handler's sign-off."""
+    return to_json(api.pay_claim(runtime.context.claim_id, amount))
 
 
-TOOLS = [
+@tool
+def list_claims() -> str:
+    """List the claims waiting in the queue, then this run's to-do list and cap."""
+    claims = [
+        f"{c['claim_id']}  submitted {c['submitted_on']}  {c['claim_type']}"
+        f"  ${c['amount_claimed']:,.2f}  {c['summary']}"
+        for c in api.list_claims()
+        if c["status"] == "waiting"
+    ]
+    heading = f"Claims waiting: {len(claims)}"
+    return "\n".join([heading, *claims, "", show_run(api.get_latest_run())])
+
+
+@tool
+def save_todos(todos: list[TodoItem], runtime: ToolRuntime[RunContext]) -> str:
+    """Save the whole to-do list, in the order you will work it."""
+    return show_run(api.save_todos(runtime.context.run_id, todos))
+
+
+@tool
+def work_claim(claim_id: str, runtime: ToolRuntime[RunContext]) -> str:
+    """Give one claim on the to-do list to a new agent, and hear how it went."""
+    return runtime.context.work(claim_id)
+
+
+CLAIM_TOOLS: list[BaseTool] = [
     get_claim,
     get_policy,
     get_claim_history,
@@ -81,3 +130,4 @@ TOOLS = [
     record_decision,
     pay_claim,
 ]
+QUEUE_TOOLS: list[BaseTool] = [list_claims, save_todos, work_claim]

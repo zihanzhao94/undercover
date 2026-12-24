@@ -10,7 +10,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 
 from backend import runs
-from backend.database import Database, database_path, now, seed
+from backend.database import Database, database_path, now
 from backend.models import (
     Claim,
     ClaimSummary,
@@ -30,6 +30,7 @@ from backend.models import (
     Step,
     StepRequest,
 )
+from backend.seed import seed
 
 INSTRUCTIONS = Path(__file__).parent / "instructions"
 MAX_FAILURES = 2

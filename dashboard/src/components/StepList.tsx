@@ -1,4 +1,4 @@
-import type { Section, Step } from "../api";
+import { sectionRead, type Step } from "../api";
 import { sectionName, time } from "../format";
 import { Message } from "./Message";
 
@@ -60,7 +60,7 @@ function StepBody({ step }: Readonly<{ step: Step }>) {
     return (
       <p>
         <span className="step-label">Read</span>{" "}
-        {sectionName(JSON.parse(step.content) as Section)}
+        {sectionName(sectionRead(step))}
       </p>
     );
   return (

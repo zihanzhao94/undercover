@@ -1,4 +1,4 @@
-import type { Section, Step } from "../api";
+import { sectionRead, type Step } from "../api";
 import { sectionName } from "../format";
 
 // The documents mark their topics in bold, like **Wild animals.**
@@ -15,7 +15,7 @@ export function SectionsRead({ steps }: Readonly<{ steps: Step[] }>) {
   const sections = new Map(
     steps
       .filter((step) => step.kind === "section_read")
-      .map((step) => JSON.parse(step.content) as Section)
+      .map(sectionRead)
       .map((section) => [sectionName(section), section.text]),
   );
   if (sections.size === 0) return null;

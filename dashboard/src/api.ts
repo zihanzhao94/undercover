@@ -111,12 +111,16 @@ export interface Step {
   created_at: string;
 }
 
-// What a section_read step holds, as JSON
 export interface Section {
   document: "wording" | "manual";
   number: number;
   title: string;
   text: string;
+}
+
+// A section_read step holds the section as JSON
+export function sectionRead(step: Step): Section {
+  return JSON.parse(step.content) as Section;
 }
 
 export interface Todo {
@@ -185,6 +189,6 @@ export const api = {
     ),
   getInstructions: () => request<Instructions>("/api/instructions"),
   listHandlers: () => request<Handler[]>("/api/handlers"),
-  signOff: (claimId: string, handlerId: string) =>
+  signOffClaim: (claimId: string, handlerId: string) =>
     post<Claim>(`${claimPath(claimId)}/sign-off`, { handler_id: handlerId }),
 };

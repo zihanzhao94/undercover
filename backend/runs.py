@@ -1,6 +1,7 @@
 """The agent's runs of the queue, each with its to-do list."""
 
 import sqlite3
+from collections import Counter
 
 from fastapi import APIRouter, HTTPException
 
@@ -26,6 +27,15 @@ TODO_STATES: dict[Status, TodoState] = {
     "waiting_for_sign_off": "done",
     "decided": "done",
     "left_for_handler": "left_for_handler",
+}
+
+# How a claim ended, by its status and decision
+OUTCOMES = {
+    ("decided", "approve"): "approved and paid",
+    ("decided", "decline"): "declined",
+    ("decided", "refer"): "referred",
+    ("waiting_for_sign_off", "approve"): "approved and waiting for sign-off",
+    ("left_for_handler", None): "left for a handler",
 }
 
 
@@ -99,6 +109,37 @@ def start_todo(db: sqlite3.Connection, run_id: int, claim_id: str) -> None:
     )
 
 
+def find_missed(db: sqlite3.Connection, run_id: int, cap: int | None) -> list[str]:
+    """Return the claims a run should still work: those on its list, then others that
+    are waiting, as far as its cap has room for them."""
+    todos = find_todos(db, run_id)
+    unfinished = [
+        todo["claim_id"]
+        for todo in todos
+        if todo["status"] in ("waiting", "in_progress")
+    ]
+    rows = db.execute(
+        "SELECT claim_id FROM claims WHERE status = 'waiting' AND claim_id NOT IN"
+        " (SELECT claim_id FROM todos WHERE run_id = ?) ORDER BY claim_id",
+        (run_id,),
+    )
+    others = [row["claim_id"] for row in rows]
+    return unfinished + (others if cap is None else others[: cap - len(todos)])
+
+
+def count_outcomes(db: sqlite3.Connection, run_id: int) -> str:
+    """Say how many of a run's claims were worked, and how they ended."""
+    rows = db.execute(
+        "SELECT status, decision FROM claim_view WHERE claim_id IN"
+        " (SELECT claim_id FROM todos WHERE run_id = ?) ORDER BY claim_id",
+        (run_id,),
+    )
+    ends = [(row["status"], row["decision"]) for row in rows]
+    outcomes = Counter(OUTCOMES[end] for end in ends if end in OUTCOMES)
+    counts = ", ".join(f"{count} {outcome}" for outcome, count in outcomes.items())
+    return f"Claims worked: {outcomes.total()}" + (f" ({counts})." if counts else ".")
+
+
 def list_problem(
     db: sqlite3.Connection, run: sqlite3.Row, claim_ids: list[str]
 ) -> str | None:
@@ -162,11 +203,23 @@ def save_todos(run_id: int, request: TodosRequest, db: Database) -> Run:
     return to_run(db, run_id)
 
 
+@router.get("/api/runs/{run_id}/missed", operation_id="list_missed_claims")
+def list_missed_claims(run_id: int, db: Database) -> list[str]:
+    """List the claims that a run should still work, as far as its cap allows."""
+    run = find_running(db, run_id)
+    return find_missed(db, run_id, run["claim_cap"])
+
+
 @router.post("/api/runs/{run_id}/finish", operation_id="finish_run")
 def finish_run(run_id: int, request: FinishRequest, db: Database) -> Run:
-    """Finish a run with its status and a summary for the handlers."""
-    find_running(db, run_id)
-    close_run(db, run_id, request.status, request.summary)
+    """Finish a run, adding its counts and any missed claims to the summary."""
+    db.execute("BEGIN IMMEDIATE")
+    run = find_running(db, run_id)
+    missed = find_missed(db, run_id, run["claim_cap"])
+    summary = f"{count_outcomes(db, run_id)}\n{request.summary}"
+    if missed:
+        summary += f"\nStill waiting: {', '.join(missed)}."
+    close_run(db, run_id, "incomplete" if missed else request.status, summary)
     return to_run(db, run_id)
 
 

@@ -4,7 +4,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from agent import backend, main
+from agent import api, harness
 from backend.main import app
 from backend.tests.conftest import client, database
 
@@ -46,7 +46,7 @@ class FlakyBackend:
 def flaky(monkeypatch):
     """Send the agent's requests to the test backend, and never really wait."""
     test_backend = FlakyBackend()
-    monkeypatch.setattr(backend, "connect", lambda: test_backend)
+    monkeypatch.setattr(api, "connect", lambda: test_backend)
     monkeypatch.setattr(time, "sleep", lambda _: None)
     return test_backend
 
@@ -56,7 +56,7 @@ def use_model(monkeypatch):
     """Give every agent the scripted model passed in."""
 
     def use(model):
-        monkeypatch.setattr(main, "model", lambda: model)
+        monkeypatch.setattr(harness, "model", lambda: model)
         return model
 
     return use
